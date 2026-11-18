@@ -1,0 +1,27 @@
+name: release
+
+# v* 태그를 푸시하면 4개 타깃(darwin·linux × arm64·amd64)을 크로스 빌드해
+# Public 배포 저장소(zitrocy/gcrun-releases)에 바이너리·체크섬·릴리즈 노트를 발행한다.
+# 소스는 이 Private 저장소에만 남고, 배포 저장소에는 실행 파일만 올라간다.
+# 빌드·발행 로직은 scripts/release.sh 에 있다.
+#
+# 필요한 시크릿: RELEASE_TOKEN
+#   - 대상 저장소 zitrocy/gcrun-releases 에만 Contents: Read and write 를 준 fine-grained PAT.
+#     (기본 GITHUB_TOKEN 은 자기 저장소에만 쓸 수 있어 다른 저장소에 릴리즈를 만들 수 없다)
+#   - 시크릿이 없으면 빌드·체크섬까지만 수행하고 발행 단계는 경고와 함께 건너뛴다.
+
+on: {push: {tags: ["v*"]}, workflow_dispatch: {inputs: {tag: {description: "발행할 기존 태그 (예: v0.1.0)", required: true, type: string}}}}
+
+permissions: {contents: read}
+
+concurrency: {group: "release-${{ github.ref_name }}", cancel-in-progress: false}
+
+env: {RELEASES_REPO: zitrocy/gcrun-releases}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - {uses: actions/checkout@v4, with: {ref: "${{ inputs.tag || github.ref }}"}}
+      - {uses: actions/setup-go@v5, with: {go-version-file: go.mod, cache: true}}
+      - {name: "Build and publish", env: {GH_TOKEN: "${{ secrets.RELEASE_TOKEN }}", TAG: "${{ inputs.tag || github.ref_name }}"}, run: "bash scripts/release.sh"}
