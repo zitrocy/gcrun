@@ -13,9 +13,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/yourname/gcrun/internal/gcloud"
-	"github.com/yourname/gcrun/internal/server"
-	"github.com/yourname/gcrun/internal/ui"
+	"github.com/zitrocy/gcrun/internal/gcloud"
+	"github.com/zitrocy/gcrun/internal/server"
+	"github.com/zitrocy/gcrun/internal/ui"
 )
 
 var version = "0.1.0"

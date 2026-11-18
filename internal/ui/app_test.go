@@ -9,7 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/yourname/gcrun/internal/gcloud"
+	"github.com/zitrocy/gcrun/internal/gcloud"
 )
 
 // TestMain isolates HOME/config so savePrefs() in tests never writes to the

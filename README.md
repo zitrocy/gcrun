@@ -18,22 +18,22 @@ GCP Cloud Run을 터미널에서 빠르게 둘러보는 TUI. `gcon`을 레퍼런
 
 ## 빌드 / 설치
 
+소스에서 직접 빌드:
+
 ```sh
 gcloud auth login
 gcloud config set project YOUR_PROJECT_ID
 
 go build -o gcrun .      # 현재 디렉터리에 빌드
-go install .             # 또는 $GOBIN 으로 설치
 ```
 
 > ⚠ macOS(Apple Silicon)에서는 `cp`로 바이너리를 복사하면 코드서명이 깨져
 > 커널이 SIGKILL(exit 137)합니다. `go build -o <대상경로>`로 **직접 빌드**하면
 > ad-hoc 서명이 붙어 정상 실행됩니다.
 
-> 모듈 경로(`go.mod`의 `github.com/yourname/gcrun`)는 템플릿 자리표시자입니다.
-> 이 저장소를 그대로 쓰려면 그대로 두어도 로컬 빌드는 됩니다. 원격에 올려
-> `go install`로 배포하려면 실제 저장소 경로로 바꾸고 `go.mod`, 각 파일의
-> import, README를 함께 고치세요.
+소스가 공개되어 있지 않으므로 `go install` 대신, 미리 빌드된 바이너리를
+[gcrun-releases](https://github.com/zitrocy/gcrun-releases/releases)에서 받아
+설치합니다(OS·아키텍처별 파일과 `checksums.txt` 제공).
 
 ## 실행
 
@@ -79,6 +79,13 @@ Services (목록)
   외부 IP 없는 bastion도 `--tunnel-through-iap`로 진입. 내부에서 internal URL을 `curl`하거나 DB 등 사설 리소스 접근.
 - **`p` 프록시** — `gcloud run services proxy`. 로컬 인증 프록시. 단 internal 인그레스 서비스는 보통 실패(public 서비스용).
 - **`S` 컨텍스트 셸** — 로컬 `$SHELL`에 `$GCRUN_SERVICE/REGION/PROJECT/URL` + gcloud 치트시트를 깔아줍니다(인스턴스 접속 아님, gcloud 칠 때 편의용).
+
+## 릴리즈
+
+`v*` 태그를 푸시하면 GitHub Actions(`.github/workflows/release.yml`)가
+4개 타깃(darwin·linux × arm64·amd64)을 크로스 빌드해 체크섬과 함께
+[gcrun-releases](https://github.com/zitrocy/gcrun-releases)에 자동 발행합니다.
+이 저장소는 소스 비공개, 릴리즈 저장소는 바이너리만 공개입니다.
 
 ## 구조
 

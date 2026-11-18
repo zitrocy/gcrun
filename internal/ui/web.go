@@ -8,8 +8,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/yourname/gcrun/internal/gcloud"
-	"github.com/yourname/gcrun/internal/server"
+	"github.com/zitrocy/gcrun/internal/gcloud"
+	"github.com/zitrocy/gcrun/internal/server"
 )
 
 // openWebTopo starts gcrun's in-process web server (once, on a free localhost

@@ -9,7 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/yourname/gcrun/internal/gcloud"
+	"github.com/zitrocy/gcrun/internal/gcloud"
 )
 
 var ctxModeNames = []string{"프로파일", "프로젝트", "리전", "임퍼스네이트"}

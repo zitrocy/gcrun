@@ -1,4 +1,4 @@
-module github.com/yourname/gcrun
+module github.com/zitrocy/gcrun
 
 go 1.26.4
 

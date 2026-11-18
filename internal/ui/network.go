@@ -8,7 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/yourname/gcrun/internal/gcloud"
+	"github.com/zitrocy/gcrun/internal/gcloud"
 )
 
 // openNetwork shows the topology + connectivity view for a service. Topology +

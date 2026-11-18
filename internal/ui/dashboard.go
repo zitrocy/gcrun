@@ -7,7 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/yourname/gcrun/internal/gcloud"
+	"github.com/zitrocy/gcrun/internal/gcloud"
 )
 
 // The services view is a dashboard:

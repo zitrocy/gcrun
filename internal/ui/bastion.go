@@ -8,7 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/yourname/gcrun/internal/gcloud"
+	"github.com/zitrocy/gcrun/internal/gcloud"
 )
 
 // openBastion shows the VPC instance picker for SSHing into the service's

@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/yourname/gcrun/internal/gcloud"
+	"github.com/zitrocy/gcrun/internal/gcloud"
 )
 
 type Server struct {
