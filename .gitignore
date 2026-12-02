@@ -1,0 +1,12 @@
+/gcrun
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+.idea/
+.vscode/
+/dist/
+
+# Python bytecode from scripts/i18n/build.py
+__pycache__/
