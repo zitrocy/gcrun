@@ -13,9 +13,8 @@ concurrency: {group: "release-${{ github.ref_name }}", cancel-in-progress: false
 
 jobs:
   release:
-      runs-on: ubuntu-latest
-          steps:
-                - {uses: actions/checkout@v4, with: {ref: "${{ inputs.tag || github.ref }}"}}
-                      - {uses: actions/setup-go@v5, with: {go-version-file: go.mod, cache: true}}
-                            - {name: "Build and publish", env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", RELEASES_REPO: "${{ github.repository }}", TAG: "${{ inputs.tag || github.ref_name }}"}, run: "bash scripts/release.sh"}
-                            
+    runs-on: ubuntu-latest
+    steps:
+      - {uses: actions/checkout@v4, with: {ref: "${{ inputs.tag || github.ref }}"}}
+      - {uses: actions/setup-go@v5, with: {go-version-file: go.mod, cache: true}}
+      - {name: "Build and publish", env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", RELEASES_REPO: "${{ github.repository }}", TAG: "${{ inputs.tag || github.ref_name }}"}, run: "bash scripts/release.sh"}
