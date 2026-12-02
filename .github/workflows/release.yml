@@ -1,0 +1,21 @@
+name: release
+
+# v* 태그를 푸시하면 4개 타깃(darwin·linux × arm64·amd64)을 크로스 빌드해
+# 이 저장소의 GitHub Releases에 바이너리·체크섬을 발행한다.
+# 오픈소스 릴리즈이므로 별도 PAT가 필요 없다 — 기본 GITHUB_TOKEN(contents: write)을 쓴다.
+# 빌드·발행 로직은 scripts/release.sh 에 있다.
+
+on: {push: {tags: ["v*"]}, workflow_dispatch: {inputs: {tag: {description: "발행할 기존 태그 (예: v0.4.0)", required: true, type: string}}}}
+
+permissions: {contents: write}
+
+concurrency: {group: "release-${{ github.ref_name }}", cancel-in-progress: false}
+
+jobs:
+  release:
+      runs-on: ubuntu-latest
+          steps:
+                - {uses: actions/checkout@v4, with: {ref: "${{ inputs.tag || github.ref }}"}}
+                      - {uses: actions/setup-go@v5, with: {go-version-file: go.mod, cache: true}}
+                            - {name: "Build and publish", env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", RELEASES_REPO: "${{ github.repository }}", TAG: "${{ inputs.tag || github.ref_name }}"}, run: "bash scripts/release.sh"}
+                            
