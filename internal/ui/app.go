@@ -48,19 +48,19 @@ func (v viewState) title() string {
 	case viewYAML:
 		return "YAML"
 	case viewBastion:
-		return "VPC 접속"
+		return "VPC access"
 	case viewMonitoring:
-		return "모니터링"
+		return "Monitoring"
 	case viewContext:
-		return "컨텍스트 전환"
+		return "Switch context"
 	case viewNetwork:
-		return "네트워크"
+		return "Network"
 	case viewJobs:
 		return "Jobs"
 	case viewJobExecs:
-		return "Job 실행이력"
+		return "Job run history"
 	case viewTopoAnim:
-		return "토폴로지 (라이브)"
+		return "Topology (live)"
 	}
 	return ""
 }
@@ -204,19 +204,19 @@ func New(cli gcloud.Client, project string) Model {
 	sp.Style = spinnerStyle
 
 	fi := textinput.New()
-	fi.Placeholder = "이름으로 필터…"
+	fi.Placeholder = "Filter by name…"
 	fi.Prompt = "/ "
 
 	si := textinput.New()
-	si.Placeholder = "로그 검색…"
+	si.Placeholder = "Search logs…"
 	si.Prompt = "/ "
 
 	ci := textinput.New()
-	ci.Placeholder = "프로젝트 필터…"
+	ci.Placeholder = "Project filter…"
 	ci.Prompt = "/ "
 
 	pi := textinput.New()
-	pi.Placeholder = "서비스 이름 또는 명령…"
+	pi.Placeholder = "Service name or command…"
 	pi.Prompt = ": "
 
 	wi := textinput.New()
@@ -430,7 +430,7 @@ func (m Model) activateConfig(cfg gcloud.Configuration) tea.Cmd {
 		if proj == "" {
 			proj = gcloud.ActiveProject(ctx)
 		}
-		return contextAppliedMsg{project: proj, desc: "프로파일 → " + cfg.Name + " (" + proj + ")"}
+		return contextAppliedMsg{project: proj, desc: "Profile → " + cfg.Name + " (" + proj + ")"}
 	}
 }
 
@@ -442,7 +442,7 @@ func (m Model) setProject(p gcloud.Project) tea.Cmd {
 		if err := m.cli.SetProject(ctx, p.ID); err != nil {
 			return contextAppliedMsg{err: err}
 		}
-		return contextAppliedMsg{project: p.ID, desc: "프로젝트 → " + p.ID}
+		return contextAppliedMsg{project: p.ID, desc: "Project → " + p.ID}
 	}
 }
 
@@ -905,7 +905,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, cmd
 		case "n", "N", "esc":
 			m.dlg = nil
-			m.status = "취소됨"
+			m.status = "Canceled"
 			return m, clearStatusLater()
 		}
 		return m, nil
@@ -1008,7 +1008,7 @@ func (m *Model) resize() {
 	}
 	// dashboard geometry:
 	//   left = list (full height)
-	//   right = [컨테이너|인스턴스|advisor] (topH) / 모니터링 (monH) / 로그 (logH)
+	//   right = [container|instances|advisor] (topH) / monitoring (monH) / logs (logH)
 	leftW := clampInt(m.width*44/100, 38, m.width-36)
 	if m.width < 80 {
 		leftW = m.width // narrow terminals: list only
@@ -1210,13 +1210,13 @@ func (m Model) footerView() string {
 		return m.filterInput.View()
 	}
 	if m.loading {
-		return footerStyle.Render(m.spinner.View() + " 불러오는 중…  " + m.footerHints())
+		return footerStyle.Render(m.spinner.View() + " loading…  " + m.footerHints())
 	}
 	if m.err != nil {
 		msg := m.err.Error()
 		hint := ""
 		if low := strings.ToLower(msg); strings.Contains(low, "permission") || strings.Contains(low, "denied") || strings.Contains(low, "not found") {
-			hint = "   → x: 프로젝트 전환 · 또는 gcrun -p <project>"
+			hint = "   → x: switch project · or gcrun -p <project>"
 		}
 		max := m.width - 4 - lipWidth(hint)
 		if max > 8 && len(msg) > max {
@@ -1239,27 +1239,27 @@ func (m Model) footerHints() string {
 	var parts []string
 	switch m.state {
 	case viewServices:
-		focusName := []string{"리소스", "모니터", "로그"}[m.dashFocus]
+		focusName := []string{"Resources", "Monitor", "Logs"}[m.dashFocus]
 		fctl := footerKeyStyle.Render("1/2/3·Tab") + " " + focusName
-		parts = []string{fctl, k("enter", "상세"), k("l", "로그"), k("m", "모니터"), k("b", "bastion"), k("x", "컨텍스트"), k("/", "필터"), k("?", "도움말")}
+		parts = []string{fctl, k("enter", "Detail"), k("l", "Logs"), k("m", "Monitor"), k("b", "bastion"), k("x", "Context"), k("/", "Filter"), k("?", "Help")}
 	case viewContext:
-		parts = []string{k("Tab", "모드"), k("enter", "적용"), k("/", "필터"), k("esc", "닫기")}
+		parts = []string{k("Tab", "Mode"), k("enter", "Apply"), k("/", "Filter"), k("esc", "Close")}
 	case viewNetwork:
-		parts = []string{k("↑↓·enter", "백엔드 접속"), k("t", "연결성"), k("r", "새로고침"), k("esc", "뒤로")}
+		parts = []string{k("↑↓·enter", "Reach backends"), k("t", "Connectivity"), k("r", "Refresh"), k("esc", "Back")}
 	case viewJobs:
-		parts = []string{k("enter", "실행이력"), k("e", "지금 실행"), k("r", "새로고침"), k("esc", "뒤로")}
+		parts = []string{k("enter", "Run history"), k("e", "Run now"), k("r", "Refresh"), k("esc", "Back")}
 	case viewJobExecs:
-		parts = []string{k("r", "새로고침"), k("esc", "뒤로"), k("?", "도움말")}
+		parts = []string{k("r", "Refresh"), k("esc", "Back"), k("?", "Help")}
 	case viewTopoAnim:
-		parts = []string{k("w", "브라우저로"), k("r", "새로고침"), k("esc", "뒤로")}
+		parts = []string{k("w", "to browser"), k("r", "Refresh"), k("esc", "Back")}
 	case viewDetail:
-		parts = []string{k("v", "리비전"), k("l", "로그"), k("m", "모니터"), k("n", "네트워크"), k("b", "bastion"), k("s/e/i", "스케일/env/이미지"), k("t", "트래픽"), k("esc", "뒤로")}
+		parts = []string{k("v", "Revisions"), k("l", "Logs"), k("m", "Monitor"), k("n", "Network"), k("b", "bastion"), k("s/e/i", "scale/env/image"), k("t", "Traffic"), k("esc", "Back")}
 	case viewBastion:
-		parts = []string{k("1-9", "번호 접속"), k("enter", "SSH"), k("i", "이미지 셸"), k("r", "새로고침"), k("esc", "뒤로")}
+		parts = []string{k("1-9", "Connect by number"), k("enter", "SSH"), k("i", "Image shell"), k("r", "Refresh"), k("esc", "Back")}
 	case viewMonitoring:
-		parts = []string{k("W", "범위"), k("a", "자동새로고침"), k("r", "갱신"), k("esc", "뒤로"), k("?", "도움말")}
+		parts = []string{k("W", "Window"), k("a", "Auto-refresh"), k("r", "Refresh"), k("esc", "Back"), k("?", "Help")}
 	case viewRevisions:
-		parts = []string{k("R", "롤백"), k("esc", "뒤로"), k("?", "도움말")}
+		parts = []string{k("R", "Rollback"), k("esc", "Back"), k("?", "Help")}
 	case viewLogs:
 		fl := "OFF"
 		if m.follow {
@@ -1272,10 +1272,10 @@ func (m Model) footerHints() string {
 		parts = []string{
 			footerKeyStyle.Render("f") + " tail:" + fl,
 			footerKeyStyle.Render("s") + " " + sevName,
-			k("/", "검색"), k("w", "줄바꿈"), k("T", "시간"), k("c", "비우기"), k("esc", "뒤로"),
+			k("/", "Search"), k("w", "Wrap"), k("T", "Time"), k("c", "Clear"), k("esc", "Back"),
 		}
 	case viewYAML:
-		parts = []string{k("↑↓", "스크롤"), k("esc", "뒤로"), k("?", "도움말")}
+		parts = []string{k("↑↓", "Scroll"), k("esc", "Back"), k("?", "Help")}
 	}
 	return strings.Join(parts, sep)
 }

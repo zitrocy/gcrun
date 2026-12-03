@@ -12,15 +12,15 @@ import (
 
 // The services view is a dashboard:
 //   left  = service list (name … traffic)
-//   right = [ 컨테이너 | 인스턴스 | Advisor ]  (top row, 3 columns)
-//           모니터링 (CPU · MEM · NET)         (middle)
-//           로그 (최근 ~100줄, 자세히는 l)     (bottom, scrollable)
-// Tab / mouse click moves focus (list ↔ 모니터링 ↔ 로그); the wheel scrolls it.
+//   right = [ container | instances | Advisor ]  (top row, 3 columns)
+//           monitoring (CPU · MEM · NET)        (middle)
+//           logs (last ~100 lines, l for detail) (bottom, scrollable)
+// Tab / mouse click moves focus (list ↔ monitoring ↔ logs); the wheel scrolls it.
 
 func (m *Model) renderDashboard() {
 	s, ok := m.currentService()
 	if !ok {
-		m.dmonVP.SetContent(subtitleStyle.Render("서비스 없음"))
+		m.dmonVP.SetContent(subtitleStyle.Render("No services"))
 		m.dlogVP.SetContent("")
 		return
 	}
@@ -84,12 +84,12 @@ func (m Model) renderAdvisorPane(s gcloud.Service) string {
 func (m Model) renderDashLogs(s gcloud.Service) string {
 	if m.dashLogsName != s.Metadata.Name {
 		if m.dashLoading {
-			return subtitleStyle.Render(m.spinner.View() + " 로그 불러오는 중…")
+			return subtitleStyle.Render(m.spinner.View() + " loading logs…")
 		}
-		return subtitleStyle.Render("로그 대기 중…")
+		return subtitleStyle.Render("waiting for logs…")
 	}
 	if len(m.dashLogs) == 0 {
-		return subtitleStyle.Render("로그 없음")
+		return subtitleStyle.Render("No logs")
 	}
 	var b strings.Builder
 	dim := subtitleStyle
@@ -114,9 +114,9 @@ func sevDot(sev int) string {
 func (m Model) renderDashMonitor(s gcloud.Service) string {
 	if m.dashMetricsName != s.Metadata.Name {
 		if m.dashLoading {
-			return subtitleStyle.Render(m.spinner.View() + " 메트릭 불러오는 중…")
+			return subtitleStyle.Render(m.spinner.View() + " loading metrics…")
 		}
-		return subtitleStyle.Render("메트릭 대기 중… (커서 머무르면 자동 로드)")
+		return subtitleStyle.Render("waiting for metrics… (loads when the cursor rests)")
 	}
 	rm := m.dashMetrics
 	var b strings.Builder
@@ -163,7 +163,7 @@ func (m Model) renderDashMonitor(s gcloud.Service) string {
 	line("p99", sparkline(rm.P99, latMax, w), fmtLatency(gcloud.Last(rm.P99)), fmtLatency(gcloud.SeriesMax(rm.P99)),
 		lipgloss.NewStyle().Foreground(colOrange))
 
-	b.WriteString("\n" + dim.Render(fmt.Sprintf("최근 %d분 · m으로 상세 모니터링", rm.WindowMin)))
+	b.WriteString("\n" + dim.Render(fmt.Sprintf("Last %d min · m for detailed monitoring", rm.WindowMin)))
 	return b.String()
 }
 
@@ -212,7 +212,7 @@ func paneBox(title, content string, w, h int, focused bool, base lipgloss.Color)
 func (m Model) dashboardView() string {
 	if len(m.services) == 0 && !m.loading && m.err == nil {
 		return lipgloss.NewStyle().Foreground(colDim).Padding(1, 2).
-			Render("이 프로젝트/리전에 Cloud Run 서비스가 없습니다.")
+			Render("No Cloud Run services in this project/region.")
 	}
 	bodyH := m.height - 2
 	if bodyH < 3 {
@@ -230,15 +230,15 @@ func (m Model) dashboardView() string {
 
 	left := paneBox("Services", m.table.View(), leftW, bodyH, m.dashFocus == 0, colCyan)
 
-	// top row: 컨테이너 | 인스턴스 | Advisor  (abtop-style colored panels)
+	// top row: container | instances | Advisor  (abtop-style colored panels)
 	colW := rightW / 3
-	cont := paneBox("컨테이너", m.renderContainer(s), colW, m.dashTopH, false, colAccent)
-	inst := paneBox("인스턴스", m.renderInstance(s), colW, m.dashTopH, false, colAccent2)
+	cont := paneBox("Container", m.renderContainer(s), colW, m.dashTopH, false, colAccent)
+	inst := paneBox("Instances", m.renderInstance(s), colW, m.dashTopH, false, colAccent2)
 	adv := paneBox("Advisor", m.renderAdvisorPane(s), rightW-2*colW, m.dashTopH, false, colYellow)
 	top := lipgloss.JoinHorizontal(lipgloss.Top, cont, inst, adv)
 
-	mon := paneBox("모니터링 · CPU/MEM/NET", m.dmonVP.View(), rightW, m.dashMonH, m.dashFocus == 1, colGreen)
-	logs := paneBox("로그 · 최근 (l: 자세히)", m.dlogVP.View(), rightW, m.dashLogH, m.dashFocus == 2, colAccent2)
+	mon := paneBox("Monitoring · CPU/MEM/NET", m.dmonVP.View(), rightW, m.dashMonH, m.dashFocus == 1, colGreen)
+	logs := paneBox("Logs · recent (l: details)", m.dlogVP.View(), rightW, m.dashLogH, m.dashFocus == 2, colAccent2)
 	right := lipgloss.JoinVertical(lipgloss.Left, top, mon, logs)
 	return lipgloss.JoinHorizontal(lipgloss.Top, left, right)
 }

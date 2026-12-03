@@ -66,9 +66,9 @@ func (m Model) visibleLogs() []gcloud.LogEntry {
 func (m *Model) renderLogs() {
 	entries := m.visibleLogs()
 	if len(entries) == 0 {
-		empty := "로그 없음."
+		empty := "No logs."
 		if m.search != "" || sevLevels[m.sevFilter] != "" {
-			empty = "필터에 일치하는 로그가 없습니다."
+			empty = "No logs match the filter."
 		}
 		m.logVP.SetContent(lipgloss.NewStyle().Foreground(colDim).Render(empty))
 		return

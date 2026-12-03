@@ -146,7 +146,7 @@ func TestCanaryHappyPath(t *testing.T) {
 			t.Fatalf("step %d verdict = %q", st.Percent, st.Verdict)
 		}
 	}
-	if !strings.Contains(out.String(), "✔ 100% 전환 완료") {
+	if !strings.Contains(out.String(), "✔ 100% shift done") {
 		t.Fatalf("output should announce completion:\n%s", out.String())
 	}
 }
@@ -178,7 +178,7 @@ func TestCanaryRollsBackOnErrorRate(t *testing.T) {
 	if res.FinalSplit["api-00011-old"] != 100 {
 		t.Fatalf("final split should be stable=100: %v", res.FinalSplit)
 	}
-	if !strings.Contains(out.String(), "롤백 완료") {
+	if !strings.Contains(out.String(), "rollback done") {
 		t.Fatalf("output should report the rollback:\n%s", out.String())
 	}
 }
@@ -285,7 +285,7 @@ func TestCanaryNoDataWarnsAndContinues(t *testing.T) {
 	if res.Steps[0].Verdict != "no-data" {
 		t.Fatalf("verdict = %q", res.Steps[0].Verdict)
 	}
-	if !strings.Contains(out.String(), "판정 보류") {
+	if !strings.Contains(out.String(), "verdict deferred") {
 		t.Fatalf("output should explain the missing data:\n%s", out.String())
 	}
 }
@@ -303,7 +303,7 @@ func TestCanaryRequireDataRollsBack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	if !res.RolledBack || !strings.Contains(res.RollbackReason, "데이터 없음") {
+	if !res.RolledBack || !strings.Contains(res.RollbackReason, "No metric data") {
 		t.Fatalf("expected a data-guard rollback: %+v", res)
 	}
 }
@@ -331,13 +331,13 @@ func TestCanaryValidation(t *testing.T) {
 		opt  Options
 		want string
 	}{
-		{"no service", Options{Steps: []int{100}, Interval: time.Minute, MaxErrorRate: 5}, "서비스"},
-		{"no steps", Options{Service: "api", Interval: time.Minute, MaxErrorRate: 5}, "단계"},
-		{"not ascending", Options{Service: "api", Steps: []int{30, 10, 100}, Interval: time.Minute, MaxErrorRate: 5}, "오름차순"},
-		{"out of range", Options{Service: "api", Steps: []int{0, 100}, Interval: time.Minute, MaxErrorRate: 5}, "1~100"},
+		{"no service", Options{Steps: []int{100}, Interval: time.Minute, MaxErrorRate: 5}, "Service name"},
+		{"no steps", Options{Service: "api", Interval: time.Minute, MaxErrorRate: 5}, "steps are empty"},
+		{"not ascending", Options{Service: "api", Steps: []int{30, 10, 100}, Interval: time.Minute, MaxErrorRate: 5}, "ascending"},
+		{"out of range", Options{Service: "api", Steps: []int{0, 100}, Interval: time.Minute, MaxErrorRate: 5}, "between 1 and 100"},
 		{"must end at 100", Options{Service: "api", Steps: []int{10, 30}, Interval: time.Minute, MaxErrorRate: 5}, "100"},
-		{"no thresholds", Options{Service: "api", Steps: []int{100}, Interval: time.Minute}, "롤백 조건"},
-		{"no interval", Options{Service: "api", Steps: []int{100}, MaxErrorRate: 5}, "간격"},
+		{"no thresholds", Options{Service: "api", Steps: []int{100}, Interval: time.Minute}, "rollback condition"},
+		{"no interval", Options{Service: "api", Steps: []int{100}, MaxErrorRate: 5}, "interval must be"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

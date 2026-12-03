@@ -50,7 +50,7 @@ func (m *Model) rebuildRevisionTable() {
 
 func (m Model) revisionsView() string {
 	if len(m.revisions) == 0 && !m.loading {
-		return lipgloss.NewStyle().Foreground(colDim).Padding(1, 2).Render("리비전이 없습니다.")
+		return lipgloss.NewStyle().Foreground(colDim).Padding(1, 2).Render("No revisions.")
 	}
 	return m.revTable.View()
 }
@@ -73,7 +73,7 @@ func (m Model) updateRevisions(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		rev := m.revisions[cur]
 		svc := m.selected
 		m.dlg = &dialog{
-			prompt: fmt.Sprintf("롤백: %s 트래픽 100%%를\n%s 로 보낼까요?", svc.Metadata.Name, rev.Name),
+			prompt: fmt.Sprintf("Rollback: send %s traffic 100%%\nto %s?", svc.Metadata.Name, rev.Name),
 			onYes: func() tea.Msg {
 				ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 				defer cancel()
@@ -81,7 +81,7 @@ func (m Model) updateRevisions(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				if err != nil {
 					return actionMsg{err: err}
 				}
-				return actionMsg{text: fmt.Sprintf("%s → %s 롤백 완료", svc.Metadata.Name, rev.Name)}
+				return actionMsg{text: fmt.Sprintf("%s → %s rollback done", svc.Metadata.Name, rev.Name)}
 			},
 		}
 		return m, nil

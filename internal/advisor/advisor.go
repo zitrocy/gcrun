@@ -28,11 +28,11 @@ const (
 func (s Severity) Label() string {
 	switch s {
 	case SeverityCritical:
-		return "심각"
+		return "Critical"
 	case SeverityWarning:
-		return "경고"
+		return "Warning"
 	default:
-		return "정보"
+		return "Info"
 	}
 }
 
@@ -81,16 +81,16 @@ func Analyze(svc gcloud.Service, m gcloud.RunMetrics, haveMetrics bool, windowMi
 	if !svc.Ready() {
 		fs = append(fs, Finding{
 			Severity: SeverityCritical,
-			Message:  "Ready 아님 — " + svc.ReadyReason(),
-			Advice:   "gcloud run revisions list 로 실패 원인을 확인하고, 필요하면 이전 리비전으로 트래픽을 되돌리세요.",
+			Message:  "Not Ready — " + svc.ReadyReason(),
+			Advice:   "Check the failure with gcloud run revisions list, and roll traffic back to a previous revision if needed.",
 		})
 	}
 
 	if svc.MinScale() == "0" {
 		fs = append(fs, Finding{
 			Severity: SeverityOK,
-			Message:  "min instances 0 → 첫 요청 콜드스타트 발생",
-			Advice:   "지연에 민감한 서비스라면 --min-instances 1 이상으로 고정하세요.",
+			Message:  "min instances 0 → cold start on the first request",
+			Advice:   "For latency-sensitive services, pin --min-instances to 1 or more.",
 		})
 	}
 
@@ -102,29 +102,29 @@ func Analyze(svc gcloud.Service, m gcloud.RunMetrics, haveMetrics bool, windowMi
 			case errRate >= 20:
 				fs = append(fs, Finding{
 					Severity: SeverityCritical,
-					Message:  fmt.Sprintf("5xx 에러율 %.0f%% — 심각", errRate),
-					Advice:   "최근 배포를 의심하세요. `gcrun canary` 로 되돌리거나 리비전 화면에서 이전 안정 리비전으로 롤백하세요.",
+					Message:  fmt.Sprintf("5xx error rate %.0f%% — critical", errRate),
+					Advice:   "Suspect the latest deploy. Roll back with `gcrun canary`, or roll back to a previous stable revision from the revisions screen.",
 				})
 			case errRate >= 5:
 				fs = append(fs, Finding{
 					Severity: SeverityWarning,
-					Message:  fmt.Sprintf("5xx 에러율 %.0f%%", errRate),
-					Advice:   "로그에서 5xx 응답의 공통 원인(타임아웃·의존성·메모리)을 확인하세요.",
+					Message:  fmt.Sprintf("5xx error rate %.0f%%", errRate),
+					Advice:   "Check the logs for the common cause of the 5xx (timeout, dependency, memory).",
 				})
 			}
 		}
 		if cpu := gcloud.Last(m.CPU); cpu >= 0.8 {
 			fs = append(fs, Finding{
 				Severity: SeverityWarning,
-				Message:  fmt.Sprintf("CPU %.0f%% — 상한 근접", cpu*100),
-				Advice:   "CPU limit 상향 또는 동시성(container concurrency) 조정을 검토하세요.",
+				Message:  fmt.Sprintf("CPU %.0f%% — near cap", cpu*100),
+				Advice:   "Consider raising the CPU limit or adjusting container concurrency.",
 			})
 		}
 		if mem := gcloud.Last(m.Mem); mem >= 0.85 {
 			fs = append(fs, Finding{
 				Severity: SeverityWarning,
-				Message:  fmt.Sprintf("메모리 %.0f%% — 상한 근접", mem*100),
-				Advice:   "메모리 누수 여부를 확인하고 limit 상향을 검토하세요. OOMKilled 로그가 있는지 보세요.",
+				Message:  fmt.Sprintf("Memory %.0f%% — near cap", mem*100),
+				Advice:   "Check for a memory leak and consider raising the limit. Look for OOMKilled in the logs.",
 			})
 		}
 		if maxS, err := strconv.Atoi(svc.MaxScale()); err == nil && maxS > 0 {
@@ -132,16 +132,16 @@ func Analyze(svc gcloud.Service, m gcloud.RunMetrics, haveMetrics bool, windowMi
 			if active >= float64(maxS)*0.9 {
 				fs = append(fs, Finding{
 					Severity: SeverityWarning,
-					Message:  fmt.Sprintf("인스턴스 %.0f/%d — 스케일 상한 근접", active, maxS),
-					Advice:   "max-instances 상향 또는 요청당 처리 시간 단축을 검토하세요. 상한에 닿으면 429/503 이 발생합니다.",
+					Message:  fmt.Sprintf("instances %.0f/%d — near scale cap", active, maxS),
+					Advice:   "Consider raising max-instances or cutting per-request time. Hitting the cap causes 429/503.",
 				})
 			}
 		}
 		if p95 := gcloud.Last(m.P95); p95 >= 5000 {
 			fs = append(fs, Finding{
 				Severity: SeverityWarning,
-				Message:  fmt.Sprintf("p95 지연 %.1fs — 느림", p95/1000),
-				Advice:   "콜드스타트(min-instances)와 하위 의존성 지연을 함께 확인하세요.",
+				Message:  fmt.Sprintf("p95 latency %.1fs — slow", p95/1000),
+				Advice:   "Check both cold starts (min-instances) and downstream dependency latency.",
 			})
 		}
 	}
@@ -149,16 +149,16 @@ func Analyze(svc gcloud.Service, m gcloud.RunMetrics, haveMetrics bool, windowMi
 	if svc.Template().Spec.ServiceAccountName == "" {
 		fs = append(fs, Finding{
 			Severity: SeverityOK,
-			Message:  "기본 서비스계정 사용 — 전용 SA 권장",
-			Advice:   "최소 권한의 전용 서비스 계정을 지정하세요 (--service-account).",
+			Message:  "Using the default service account — a dedicated SA is recommended",
+			Advice:   "Specify a dedicated least-privilege service account (--service-account).",
 		})
 	}
 
 	if len(fs) == 0 {
 		fs = append(fs, Finding{
 			Severity: SeverityOK,
-			Message:  "특이사항 없음 ✓",
-			Advice:   "현재 설정과 최근 메트릭에서 조치가 필요한 항목이 없습니다.",
+			Message:  "Nothing notable ✓",
+			Advice:   "Nothing in the current config or recent metrics needs action.",
 		})
 	}
 	for i := range fs {
@@ -176,7 +176,7 @@ func Analyze(svc gcloud.Service, m gcloud.RunMetrics, haveMetrics bool, windowMi
 		WindowMin:   windowMin,
 		Metrics:     haveMetrics,
 		Findings:    fs,
-		Counts:      map[string]int{"심각": 0, "경고": 0, "정보": 0},
+		Counts:      map[string]int{"Critical": 0, "Warning": 0, "Info": 0},
 	}
 	for _, f := range fs {
 		rep.Counts[f.Severity.Label()]++
@@ -201,15 +201,15 @@ func nextSteps(rep Report) []string {
 	for _, f := range rep.Findings {
 		if f.Severity == SeverityCritical {
 			switch {
-			case strings.HasPrefix(f.Message, "Ready"):
-				out = append(out, "실패한 리비전의 로그와 이벤트를 확인하고 이전 안정 리비전으로 롤백하세요.")
+			case strings.HasPrefix(f.Message, "Not Ready"):
+				out = append(out, "Check the failed revision's logs and events, and roll back to the previous stable revision.")
 			case strings.HasPrefix(f.Message, "5xx"):
-				out = append(out, "5xx 원인을 로그에서 확인하고, 필요하면 `gcrun canary` 로 자동 롤백 하세요.")
+				out = append(out, "Check the logs for the cause of the 5xx, and auto-roll-back with `gcrun canary` if needed.")
 			}
 		}
 	}
 	if rep.Worst == SeverityOK {
-		out = append(out, "조치 필요 항목이 없습니다. 정기 점검 주기를 유지하세요.")
+		out = append(out, "Nothing needs action. Keep your regular review cadence.")
 	}
 	return out
 }
@@ -219,46 +219,46 @@ func RenderMarkdown(rep Report) string {
 	var b strings.Builder
 	title := rep.Service
 	if title == "" {
-		title = "(서비스 없음)"
+		title = "(no services)"
 	}
-	fmt.Fprintf(&b, "# gcrun advisor 리포트 — `%s`\n\n", title)
-	b.WriteString("| 항목 | 값 |\n|---|---|\n")
+	fmt.Fprintf(&b, "# gcrun advisor report — `%s`\n\n", title)
+	b.WriteString("| Field | Value |\n|---|---|\n")
 	row := func(k, v string) {
 		if v == "" {
 			v = "—"
 		}
 		fmt.Fprintf(&b, "| %s | %s |\n", k, mdEscape(v))
 	}
-	row("서비스", rep.Service)
-	row("프로젝트", rep.Project)
-	row("리전", rep.Region)
+	row("Service", rep.Service)
+	row("Project", rep.Project)
+	row("Region", rep.Region)
 	row("URL", rep.URL)
-	row("이미지", rep.Image)
+	row("Image", rep.Image)
 	row("Ready", boolText(rep.Ready))
-	row("분석 시각", rep.GeneratedAt.Format("2006-01-02 15:04:05 MST"))
+	row("Analyzed at", rep.GeneratedAt.Format("2006-01-02 15:04:05 MST"))
 	if rep.Metrics {
-		row("메트릭 창", fmt.Sprintf("최근 %d분", rep.WindowMin))
+		row("Metrics window", fmt.Sprintf("Last %d min", rep.WindowMin))
 	} else {
-		row("메트릭 창", "메트릭 없음 (설정만 점검)")
+		row("Metrics window", "No metrics (config check only)")
 	}
-	b.WriteString("\n## 요약\n\n")
-	fmt.Fprintf(&b, "- 심각 %d · 경고 %d · 정보 %d\n", rep.Counts["심각"], rep.Counts["경고"], rep.Counts["정보"])
+	b.WriteString("\n## Summary\n\n")
+	fmt.Fprintf(&b, "- critical %d · warning %d · info %d\n", rep.Counts["Critical"], rep.Counts["Warning"], rep.Counts["Info"])
 	if top := topFinding(rep); top != nil {
-		fmt.Fprintf(&b, "- 최우선: %s %s\n", top.Severity.Icon(), top.Message)
+		fmt.Fprintf(&b, "- Top: %s %s\n", top.Severity.Icon(), top.Message)
 	}
-	b.WriteString("\n## 진단 결과\n\n")
-	b.WriteString("| # | 심각도 | 발견 | 권고 |\n|---|--------|------|------|\n")
+	b.WriteString("\n## Diagnosis\n\n")
+	b.WriteString("| # | Severity | Finding | Recommendation |\n|---|--------|------|------|\n")
 	for i, f := range rep.Findings {
 		fmt.Fprintf(&b, "| %d | %s %s | %s | %s |\n", i+1, f.Severity.Icon(), f.Severity.Label(), mdEscape(f.Message), mdEscape(f.Advice))
 	}
 	if len(rep.NextSteps) > 0 {
-		b.WriteString("\n## 다음 단계\n\n")
+		b.WriteString("\n## Next steps\n\n")
 		for _, s := range rep.NextSteps {
 			fmt.Fprintf(&b, "- %s\n", s)
 		}
 	}
 	b.WriteString("\n---\n\n")
-	fmt.Fprintf(&b, "생성: gcrun advisor (Pro) · %s\n", rep.GeneratedAt.Format(time.RFC3339))
+	fmt.Fprintf(&b, "Generated: gcrun advisor (Pro) · %s\n", rep.GeneratedAt.Format(time.RFC3339))
 	return b.String()
 }
 
@@ -286,14 +286,14 @@ func RenderMarkdownMulti(reps []Report) string {
 		return RenderMarkdown(sorted[0])
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "# gcrun advisor 리포트 — 서비스 %d개\n\n", len(sorted))
-	b.WriteString("| 서비스 | 심각 | 경고 | 정보 | 최우선 |\n|---|---|---|---|---|\n")
+	fmt.Fprintf(&b, "# gcrun advisor report — %d services\n\n", len(sorted))
+	b.WriteString("| Service | Critical | Warning | Info | Top |\n|---|---|---|---|---|\n")
 	for _, r := range sorted {
 		top := "—"
 		if t := topFinding(r); t != nil {
 			top = t.Message
 		}
-		fmt.Fprintf(&b, "| `%s` | %d | %d | %d | %s |\n", r.Service, r.Counts["심각"], r.Counts["경고"], r.Counts["정보"], mdEscape(top))
+		fmt.Fprintf(&b, "| `%s` | %d | %d | %d | %s |\n", r.Service, r.Counts["Critical"], r.Counts["Warning"], r.Counts["Info"], mdEscape(top))
 	}
 	for _, r := range sorted {
 		b.WriteString("\n---\n\n")
@@ -310,9 +310,9 @@ func RenderJSON(reps []Report) ([]byte, error) {
 
 func boolText(v bool) string {
 	if v {
-		return "예"
+		return "Yes"
 	}
-	return "아니오"
+	return "No"
 }
 
 // mdEscape keeps table cells from breaking on pipes and newlines.

@@ -46,7 +46,7 @@ func Dispatch(version string, args []string, stdout, stderr io.Writer) (handled 
 		Usage(stdout, version)
 		return true, ExitOK
 	default:
-		fmt.Fprintf(stderr, "알 수 없는 서브커맨드: %s\n\n", args[0])
+		fmt.Fprintf(stderr, "Unknown subcommand: %s\n\n", args[0])
 		Usage(stderr, version)
 		return true, ExitUsage
 	}
@@ -54,17 +54,17 @@ func Dispatch(version string, args []string, stdout, stderr io.Writer) (handled 
 
 // Usage prints the top-level command list.
 func Usage(w io.Writer, version string) {
-	fmt.Fprintf(w, `gcrun %s — Cloud Run 터미널 도구
+	fmt.Fprintf(w, `gcrun %s — Cloud Run terminal tools
 
-사용법:
-  gcrun                          TUI 시작
-  gcrun canary -s <service> [flags]   카나리 배포 + 자동 롤백
-  gcrun watch  -s <service> [flags]   5xx/인스턴스 감시 + 웹훅
-  gcrun advisor [-s <service>|--all] [flags]  진단 리포트 내보내기
+Usage:
+  gcrun                          start the TUI
+  gcrun canary -s <service> [flags]   canary deploy + auto rollback
+  gcrun watch  -s <service> [flags]   watch 5xx/instances + webhooks
+  gcrun advisor [-s <service>|--all] [flags]  export a diagnostic report
   gcrun --version
 
-CLI와 TUI는 MIT 라이선스 오픈소스이며 모든 기능이 무료입니다.
-Chrome 사이드패널 확장(Pro)은 별도 애드온으로 제공됩니다.
+The CLI and TUI are open source (MIT) and every feature is free.
+The Chrome side panel extension (Pro) is a separate add-on.
 `, version)
 }
 
@@ -148,12 +148,12 @@ func parseSteps(s string) ([]int, error) {
 		}
 		n, err := strconv.Atoi(strings.TrimSuffix(p, "%"))
 		if err != nil {
-			return nil, fmt.Errorf("단계 값이 숫자가 아닙니다: %q", p)
+			return nil, fmt.Errorf("Step value is not a number: %q", p)
 		}
 		steps = append(steps, n)
 	}
 	if len(steps) == 0 {
-		return nil, errors.New("단계가 비어 있습니다 (예: --steps 10,30,100)")
+		return nil, errors.New("Steps are empty (e.g. --steps 10,30,100)")
 	}
 	return steps, nil
 }

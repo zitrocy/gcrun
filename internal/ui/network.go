@@ -48,10 +48,10 @@ func (m *Model) renderNetwork() {
 	var b strings.Builder
 
 	b.WriteString(lipgloss.NewStyle().Foreground(colCyan).Bold(true).Render(m.selected.Metadata.Name) +
-		subtitleStyle.Render("  네트워크 토폴로지 / 연결성") + "\n")
+		subtitleStyle.Render("  network topology / connectivity") + "\n")
 
 	if !m.topoLoaded {
-		b.WriteString("\n" + subtitleStyle.Render("토폴로지 수집 중…"))
+		b.WriteString("\n" + subtitleStyle.Render("collecting topology…"))
 		m.netVP.SetContent(b.String())
 		return
 	}
@@ -61,8 +61,8 @@ func (m *Model) renderNetwork() {
 	acc2 := lipgloss.NewStyle().Foreground(colAccent2)
 	dim := subtitleStyle
 
-	b.WriteString("\n" + helpSectionStyle.Render("▌ 토폴로지") + "\n")
-	b.WriteString(acc2.Render("◆ 당신 (laptop)") + dim.Render("  — VPC 밖") + "\n")
+	b.WriteString("\n" + helpSectionStyle.Render("▌ Topology") + "\n")
+	b.WriteString(acc2.Render("◆ you (laptop)") + dim.Render("  — outside the VPC") + "\n")
 	if len(t.Bastions) > 0 {
 		b.WriteString(dim.Render("│  └─ IAP SSH ─▶ ") + "\n")
 	}
@@ -88,7 +88,7 @@ func (m *Model) renderNetwork() {
 
 	// backends (↑↓ select + Enter, or 1-9 → connect via bastion)
 	if len(t.Endpoints) > 0 {
-		b.WriteString(acc.Render("│ ") + dim.Render("백엔드 / 사설 리소스  (↑↓+Enter 또는 번호로 bastion 경유 접속):") + "\n")
+		b.WriteString(acc.Render("│ ") + dim.Render("Backends / private resources  (↑↓+Enter or a number to reach via bastion):") + "\n")
 		for i, e := range t.Endpoints {
 			port := ""
 			if e.Port > 0 {
@@ -114,10 +114,10 @@ func (m *Model) renderNetwork() {
 	b.WriteString(acc.Render("└─") + "\n")
 
 	// ---- Connectivity ----
-	b.WriteString("\n" + helpSectionStyle.Render("▌ 연결성 테스트") + "\n")
+	b.WriteString("\n" + helpSectionStyle.Render("▌ Connectivity test") + "\n")
 	if len(m.connResults) == 0 && !m.connRunning {
-		b.WriteString(dim.Render("laptop 테스트 실행 중… · ") +
-			footerKeyStyle.Render("t") + dim.Render(" 누르면 bastion 경유로 내부까지 검사") + "\n")
+		b.WriteString(dim.Render("running laptop test… · ") +
+			footerKeyStyle.Render("t") + dim.Render(" press to check all the way to internal via bastion") + "\n")
 	}
 	dotOK := lipgloss.NewStyle().Foreground(colGreen).Render("●")
 	dotNo := lipgloss.NewStyle().Foreground(colRed).Render("●")
@@ -131,9 +131,9 @@ func (m *Model) renderNetwork() {
 		if len(rows) == 0 {
 			continue
 		}
-		srcLabel := "내 노트북에서"
+		srcLabel := "from my laptop"
 		if src == "bastion" {
-			srcLabel = "bastion 안에서 (VPC 내부)"
+			srcLabel = "inside the bastion (in-VPC)"
 		}
 		b.WriteString(dim.Render("  ["+srcLabel+"]") + "\n")
 		for _, r := range rows {
@@ -147,16 +147,16 @@ func (m *Model) renderNetwork() {
 		}
 	}
 	if m.connRunning {
-		b.WriteString("\n" + dim.Render("   "+m.spinner.View()+" bastion 경유 테스트 중… (IAP 터널)") + "\n")
+		b.WriteString("\n" + dim.Render("   "+m.spinner.View()+" testing via bastion… (IAP tunnel)") + "\n")
 	}
 
-	b.WriteString("\n" + dim.Render("t: bastion 경유 내부 연결성 검사 · r: 토폴로지 새로고침 · esc: 뒤로"))
+	b.WriteString("\n" + dim.Render("t: internal connectivity check via bastion · r: refresh topology · esc: back"))
 	m.netVP.SetContent(b.String())
 }
 
 func orDash(s string) string {
 	if s == "" {
-		return "(없음)"
+		return "(none)"
 	}
 	return s
 }
@@ -177,7 +177,7 @@ func (m Model) updateNetwork(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	case key.Matches(msg, m.keys.Probe):
 		if len(m.topo.Bastions) == 0 {
-			m.status = "bastion이 없어 내부 연결성 테스트를 할 수 없습니다"
+			m.status = "No bastion, so the internal connectivity test can't run"
 			return m, clearStatusLater()
 		}
 		if m.connRunning {
@@ -223,7 +223,7 @@ func (m Model) connectBackend(idx int) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if len(m.topo.Bastions) == 0 {
-		m.status = "bastion이 없어 백엔드에 접속할 수 없습니다"
+		m.status = "No bastion, so backends can't be reached"
 		return m, clearStatusLater()
 	}
 	return m, m.startBackendShell(m.topo.Bastions[0], m.topo.Endpoints[idx])

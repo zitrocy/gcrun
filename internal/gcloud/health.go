@@ -152,12 +152,12 @@ func (c Client) WaitRevisionReady(ctx context.Context, svc Service, revision str
 					return nil
 				}
 				if r.Reason != "" && r.Reason != "Deploying" && r.Reason != "Unknown" {
-					return fmt.Errorf("리비전 %s 준비 실패: %s", revision, r.Reason)
+					return fmt.Errorf("Revision %s failed to become ready: %s", revision, r.Reason)
 				}
 			}
 		}
 		if time.Now().After(deadline) {
-			return fmt.Errorf("리비전 %s 가 %s 안에 준비되지 않았습니다", revision, timeout)
+			return fmt.Errorf("Revision %s was not ready within %s", revision, timeout)
 		}
 		select {
 		case <-ctx.Done():

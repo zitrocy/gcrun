@@ -67,7 +67,7 @@ func (j Job) LastStatus() string {
 		}
 	}
 	if j.Status.ExecutionCount == 0 {
-		return "미실행"
+		return "Not run"
 	}
 	return "—"
 }
@@ -108,19 +108,19 @@ func (e Execution) State() string {
 		if c.Type == "Completed" {
 			switch c.Status {
 			case "True":
-				return "성공"
+				return "Success"
 			case "False":
 				if c.Reason != "" {
-					return "실패:" + c.Reason
+					return "failed:" + c.Reason
 				}
-				return "실패"
+				return "Failed"
 			default:
-				return "실행중"
+				return "Running"
 			}
 		}
 	}
 	if e.Status.RunningCount > 0 {
-		return "실행중"
+		return "Running"
 	}
 	return "—"
 }

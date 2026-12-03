@@ -60,17 +60,17 @@ func (m *Model) rebuildInstanceTable() {
 
 func (m Model) bastionView() string {
 	net := m.selected.VPCNetwork()
-	hint := "이 서비스가 속한 VPC"
+	hint := "The VPC this service is in"
 	if net == "" {
-		net = "(VPC 미지정 — 전체 인스턴스)"
-		hint = "서비스에 Direct VPC가 없어 프로젝트 전체를 표시"
+		net = "(no VPC — all instances)"
+		hint = "No Direct VPC on the service, showing the whole project"
 	}
 	bar := subtitleStyle.Render(hint+":  ") + lipgloss.NewStyle().Foreground(colCyan).Render(net) +
-		subtitleStyle.Render("   (번호 키로 바로 접속)")
+		subtitleStyle.Render("   (connect by number key)")
 
 	if len(m.instances) == 0 && !m.loading {
 		return bar + "\n\n" + lipgloss.NewStyle().Foreground(colDim).Padding(0, 1).
-			Render("이 VPC에 GCE 인스턴스가 없습니다. (bastion이 없거나 다른 프로젝트일 수 있음)")
+			Render("No GCE instances in this VPC. (No bastion, or it may be in another project.)")
 	}
 	return bar + "\n" + m.bastionTable.View()
 }

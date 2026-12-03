@@ -31,12 +31,12 @@ func (m *Model) renderDetail() {
 		"   " + statusDot(s.Ready()) + " " + status + "\n")
 	b.WriteString(lipgloss.NewStyle().Foreground(colAccent).Underline(true).Render(s.Status.URL) + "\n")
 
-	section("개요")
+	section("Overview")
 	row("Region", s.Region())
 	row("Project", m.project)
 	ingress := s.Ingress()
 	if s.InternalOnly() {
-		ingress += warnStyle.Render("  · 외부 비공개 (b로 bastion 진입)")
+		ingress += warnStyle.Render("  · external-private (b to enter bastion)")
 	}
 	row("Ingress", ingress)
 	if v := s.VPCNetwork(); v != "" {
@@ -47,12 +47,12 @@ func (m *Model) renderDetail() {
 	row("Service acct", s.Template().Spec.ServiceAccountName)
 	row("Created", humanAge(s.Created()))
 
-	section("스케일링 & 실행")
+	section("Scaling & run")
 	row("Min / Max", s.MinScale()+" / "+s.MaxScale())
 	row("Concurrency", fmt.Sprintf("%d", s.Template().Spec.ContainerConcurrency))
 	row("Timeout", fmt.Sprintf("%ds", s.Template().Spec.TimeoutSeconds))
 
-	section("컨테이너")
+	section("Container")
 	c := s.Container()
 	row("Image", c.Image)
 	row("CPU / Mem", s.CPU()+" / "+s.Memory())
@@ -60,9 +60,9 @@ func (m *Model) renderDetail() {
 		row("Port", fmt.Sprintf("%d (%s)", c.Ports[0].ContainerPort, c.Ports[0].Name))
 	}
 
-	section(fmt.Sprintf("환경변수 (%d)", len(c.Env)))
+	section(fmt.Sprintf("Env vars (%d)", len(c.Env)))
 	if len(c.Env) == 0 {
-		b.WriteString(subtitleStyle.Render("  (없음)") + "\n")
+		b.WriteString(subtitleStyle.Render("  (none)") + "\n")
 	}
 	for _, e := range c.Env {
 		val := e.Value
@@ -72,9 +72,9 @@ func (m *Model) renderDetail() {
 		b.WriteString(labelStyle.Foreground(colAccent2).Render("  "+e.Name) + valueStyle.Render(val) + "\n")
 	}
 
-	section("트래픽 분할")
+	section("Traffic split")
 	if len(s.Status.Traffic) == 0 {
-		b.WriteString(subtitleStyle.Render("  (정보 없음)") + "\n")
+		b.WriteString(subtitleStyle.Render("  (no info)") + "\n")
 	}
 	for _, t := range s.Status.Traffic {
 		name := t.RevisionName
@@ -108,13 +108,13 @@ func relTime(t time.Time) string {
 	d := time.Since(t)
 	switch {
 	case d < time.Minute:
-		return "방금"
+		return "just now"
 	case d < time.Hour:
-		return fmt.Sprintf("%d분 전", int(d.Minutes()))
+		return fmt.Sprintf("%dm ago", int(d.Minutes()))
 	case d < 24*time.Hour:
-		return fmt.Sprintf("%d시간 전", int(d.Hours()))
+		return fmt.Sprintf("%dh ago", int(d.Hours()))
 	default:
-		return fmt.Sprintf("%d일 전", int(d.Hours()/24))
+		return fmt.Sprintf("%dd ago", int(d.Hours()/24))
 	}
 }
 
@@ -141,7 +141,7 @@ func (m Model) updateDetail(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case key.Matches(msg, m.keys.ToLatest):
 		svc := m.selected
 		m.dlg = &dialog{
-			prompt: fmt.Sprintf("%s 의 트래픽을 100%% 최신 리비전으로 보낼까요?", svc.Metadata.Name),
+			prompt: fmt.Sprintf("Send %s's traffic to 100%% latest revision?", svc.Metadata.Name),
 			onYes: func() tea.Msg {
 				ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 				defer cancel()
@@ -149,7 +149,7 @@ func (m Model) updateDetail(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				if err != nil {
 					return actionMsg{err: err}
 				}
-				return actionMsg{text: svc.Metadata.Name + " 트래픽을 최신 리비전으로 이동했습니다"}
+				return actionMsg{text: svc.Metadata.Name + " moved traffic to the latest revision"}
 			},
 		}
 		return m, nil

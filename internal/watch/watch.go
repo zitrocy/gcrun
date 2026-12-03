@@ -149,7 +149,7 @@ func (w *Watcher) Evaluate(s Sample) []Alert {
 		a := base
 		a.Rule = "ready"
 		a.Severity = "critical"
-		a.Message = "서비스가 Ready 상태가 아닙니다 (" + orUnknown(s.ReadyReason) + ")"
+		a.Message = "Service is not Ready (" + orUnknown(s.ReadyReason) + ")"
 		out = append(out, a)
 	}
 
@@ -162,7 +162,7 @@ func (w *Watcher) Evaluate(s Sample) []Alert {
 		}
 		a.Value = round2(s.ErrorRate)
 		a.Threshold = w.Rules.MaxErrorRate
-		a.Message = fmt.Sprintf("5xx 에러율 %.1f%% (임계 %.1f%%, %.2f req/s)", s.ErrorRate, w.Rules.MaxErrorRate, s.Requests)
+		a.Message = fmt.Sprintf("5xx error rate %.1f%% (threshold %.1f%%, %.2f req/s)", s.ErrorRate, w.Rules.MaxErrorRate, s.Requests)
 		out = append(out, a)
 	}
 
@@ -172,7 +172,7 @@ func (w *Watcher) Evaluate(s Sample) []Alert {
 		a.Severity = "warning"
 		a.Value = round2(s.P95Ms)
 		a.Threshold = float64(w.Rules.MaxP95.Milliseconds())
-		a.Message = fmt.Sprintf("p95 지연 %s (임계 %s)", msDuration(s.P95Ms), w.Rules.MaxP95)
+		a.Message = fmt.Sprintf("p95 latency %s (threshold %s)", msDuration(s.P95Ms), w.Rules.MaxP95)
 		out = append(out, a)
 	}
 
@@ -195,7 +195,7 @@ func (w *Watcher) instanceAlert(base Alert, s Sample) *Alert {
 		a.Severity = "warning"
 		a.Value = s.Instances
 		a.Threshold = float64(s.MaxScale) * w.Rules.InstanceCeiling
-		a.Message = fmt.Sprintf("인스턴스 %.0f개 — max %d의 %.0f%% (스케일 상한 근접)",
+		a.Message = fmt.Sprintf("%.0f instances of max %d — %.0f%% (near scale cap)",
 			s.Instances, s.MaxScale, s.Instances/float64(s.MaxScale)*100)
 		return &a
 	}
@@ -208,7 +208,7 @@ func (w *Watcher) instanceAlert(base Alert, s Sample) *Alert {
 			a.Severity = "warning"
 			a.Value = round2(ratio)
 			a.Threshold = w.Rules.InstanceSpikeRatio
-			a.Message = fmt.Sprintf("인스턴스 급등 %.0f → %.0f개 (%.1f배)", w.prev.Instances, s.Instances, ratio)
+			a.Message = fmt.Sprintf("instance spike %.0f → %.0f (%.1fx)", w.prev.Instances, s.Instances, ratio)
 			return &a
 		}
 	}
@@ -232,7 +232,7 @@ func (w *Watcher) CheckOnce(ctx context.Context) ([]Alert, error) {
 			continue // still cooling down
 		}
 		if err := w.deliver(ctx, a); err != nil {
-			fmt.Fprintf(w.out(), "  ! 알림 전송 실패 (%s): %v\n", a.Rule, err)
+			fmt.Fprintf(w.out(), "  ! alert send failed (%s): %v\n", a.Rule, err)
 			continue // do not start the cooldown; retry next tick
 		}
 		w.lastSent[key] = w.now()
@@ -279,11 +279,11 @@ func (w *Watcher) Run(ctx context.Context, interval time.Duration, once bool) er
 		_, err := w.CheckOnce(ctx)
 		return err
 	}
-	fmt.Fprintf(w.out(), "▶ watch: %s  (간격 %s, 쿨다운 %s)\n", w.Service, interval, w.cooldownValue())
+	fmt.Fprintf(w.out(), "▶ watch: %s  (interval %s, cooldown %s)\n", w.Service, interval, w.cooldownValue())
 	t := time.NewTicker(interval)
 	defer t.Stop()
 	if _, err := w.CheckOnce(ctx); err != nil {
-		fmt.Fprintf(w.out(), "  ! 샘플 조회 실패: %v\n", err)
+		fmt.Fprintf(w.out(), "  ! sample query failed: %v\n", err)
 	}
 	for {
 		select {
@@ -291,7 +291,7 @@ func (w *Watcher) Run(ctx context.Context, interval time.Duration, once bool) er
 			return ctx.Err()
 		case <-t.C:
 			if _, err := w.CheckOnce(ctx); err != nil {
-				fmt.Fprintf(w.out(), "  ! 샘플 조회 실패: %v\n", err)
+				fmt.Fprintf(w.out(), "  ! sample query failed: %v\n", err)
 			}
 		}
 	}

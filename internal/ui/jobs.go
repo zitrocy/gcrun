@@ -77,7 +77,7 @@ func (m *Model) rebuildExecTable() {
 func (m Model) jobsView() string {
 	if len(m.jobs) == 0 && !m.loading {
 		return lipgloss.NewStyle().Foreground(colDim).Padding(1, 2).
-			Render("이 프로젝트/리전에 Cloud Run Job이 없습니다.")
+			Render("No Cloud Run jobs in this project/region.")
 	}
 	return m.jobTable.View()
 }
@@ -85,7 +85,7 @@ func (m Model) jobsView() string {
 func (m Model) jobExecsView() string {
 	bar := subtitleStyle.Render("Job: ") + lipgloss.NewStyle().Foreground(colCyan).Render(m.selectedJob.Metadata.Name)
 	if len(m.executions) == 0 && !m.loading {
-		return bar + "\n\n" + lipgloss.NewStyle().Foreground(colDim).Render("실행 이력이 없습니다.")
+		return bar + "\n\n" + lipgloss.NewStyle().Foreground(colDim).Render("No run history.")
 	}
 	return bar + "\n" + m.execTable.View()
 }
@@ -118,7 +118,7 @@ func (m Model) updateJobs(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		job := m.jobs[cur]
 		m.dlg = &dialog{
-			prompt: fmt.Sprintf("%s 잡을 지금 실행할까요?", job.Metadata.Name),
+			prompt: fmt.Sprintf("Run job %s now?", job.Metadata.Name),
 			onYes: func() tea.Msg {
 				ctx, cancel := ctxTimeout()
 				defer cancel()
@@ -126,7 +126,7 @@ func (m Model) updateJobs(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				if err != nil {
 					return actionMsg{err: err}
 				}
-				return actionMsg{text: job.Metadata.Name + " 실행 시작됨"}
+				return actionMsg{text: job.Metadata.Name + " run started"}
 			},
 		}
 		return m, nil

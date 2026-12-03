@@ -88,7 +88,7 @@ func TestViewsDoNotPanic(t *testing.T) {
 
 	// help overlay
 	help := drive(t, m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("?")})
-	if !strings.Contains(help.View(), "도움말") {
+	if !strings.Contains(help.View(), "Help") {
 		t.Fatal("help overlay not shown")
 	}
 	// nav keys scroll (don't close); Esc closes
@@ -112,7 +112,7 @@ func TestViewsDoNotPanic(t *testing.T) {
 	if det.state != viewDetail {
 		t.Fatalf("expected detail view, got %v", det.state)
 	}
-	if !strings.Contains(det.View(), "환경변수") {
+	if !strings.Contains(det.View(), "Env vars") {
 		t.Fatal("detail view missing env section")
 	}
 
@@ -149,7 +149,7 @@ func TestViewsDoNotPanic(t *testing.T) {
 	if dlg.dlg == nil {
 		t.Fatal("rollback should open confirm dialog")
 	}
-	if !strings.Contains(dlg.View(), "확인") {
+	if !strings.Contains(dlg.View(), "Confirm") {
 		t.Fatal("dialog overlay not rendered")
 	}
 	// 'n' cancels
@@ -217,7 +217,7 @@ func TestMonitoringView(t *testing.T) {
 		AlignSec: 60, WindowMin: 60,
 	}})
 	v := mon.View()
-	for _, want := range []string{"요청", "에러율", "p95", "CPU"} {
+	for _, want := range []string{"requests", "error rate", "p95", "CPU"} {
 		if !strings.Contains(v, want) {
 			t.Fatalf("monitoring view missing %q:\n%s", want, v)
 		}
@@ -244,7 +244,7 @@ func TestContextView(t *testing.T) {
 		{Name: "default", Active: true, Account: "dev@example.com", Project: "demo-dev"},
 		{Name: "prod", Project: "demo-prod"},
 	}})
-	if !strings.Contains(cx.View(), "프로파일") || !strings.Contains(cx.View(), "default") {
+	if !strings.Contains(cx.View(), "Profile") || !strings.Contains(cx.View(), "default") {
 		t.Fatalf("context view missing profile content:\n%s", cx.View())
 	}
 	// Tab to project mode, then region mode — must not panic
@@ -256,8 +256,8 @@ func TestContextView(t *testing.T) {
 	if cx.ctxMode != 2 {
 		t.Fatalf("Tab should move to region mode, got %d", cx.ctxMode)
 	}
-	if !strings.Contains(cx.View(), "전체") {
-		t.Fatalf("region mode should list 전체:\n%s", cx.View())
+	if !strings.Contains(cx.View(), "(all)") {
+		t.Fatalf("region mode should list all:\n%s", cx.View())
 	}
 	// applying a profile switch returns a command
 	cx.ctxMode = 0
@@ -287,7 +287,7 @@ func TestNetworkView(t *testing.T) {
 		},
 	}})
 	v := n.View()
-	for _, want := range []string{"토폴로지", "Internal LB", "192.0.2.10", "Cloud SQL", "devops-bastion"} {
+	for _, want := range []string{"Topology", "Internal LB", "192.0.2.10", "Cloud SQL", "devops-bastion"} {
 		if !strings.Contains(v, want) {
 			t.Fatalf("network view missing %q:\n%s", want, v)
 		}
@@ -334,7 +334,7 @@ func TestDashboard(t *testing.T) {
 	}})
 
 	v := m.View()
-	for _, want := range []string{"Services", "컨테이너", "인스턴스", "Advisor", "모니터링", "로그", "dev-api"} {
+	for _, want := range []string{"Services", "Container", "Instances", "Advisor", "Monitoring", "Logs", "dev-api"} {
 		if !strings.Contains(v, want) {
 			t.Fatalf("dashboard missing %q", want)
 		}
@@ -423,7 +423,7 @@ func TestPalette(t *testing.T) {
 	if !pal.paletteOpen {
 		t.Fatal("':' should open the palette")
 	}
-	if !strings.Contains(pal.View(), "명령 팔레트") {
+	if !strings.Contains(pal.View(), "Command palette") {
 		t.Fatal("palette view not shown")
 	}
 	// type a service name → it appears in items

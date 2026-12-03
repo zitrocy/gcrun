@@ -35,9 +35,9 @@ func copyToClipboard(text, what string) tea.Cmd {
 		}
 		c.Stdin = strings.NewReader(text)
 		if err := c.Run(); err != nil {
-			return actionMsg{err: fmt.Errorf("클립보드 복사 실패: %w", err)}
+			return actionMsg{err: fmt.Errorf("Clipboard copy failed: %w", err)}
 		}
-		return actionMsg{text: what + " 복사됨"}
+		return actionMsg{text: what + " copied"}
 	}
 }
 
@@ -75,7 +75,7 @@ func openBrowser(url string) tea.Cmd {
 		if err := cmd.Start(); err != nil {
 			return actionMsg{err: err}
 		}
-		return actionMsg{text: "브라우저에서 열었습니다: " + url}
+		return actionMsg{text: "Opened in the browser: " + url}
 	}
 }
 

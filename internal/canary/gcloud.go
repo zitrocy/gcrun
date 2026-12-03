@@ -28,9 +28,9 @@ func (g GCloudController) Snapshot(ctx context.Context, name, region string) (gc
 		return svc, nil
 	}
 	if region != "" {
-		return gcloud.Service{}, fmt.Errorf("서비스를 찾을 수 없습니다: %s (region=%s)", name, region)
+		return gcloud.Service{}, fmt.Errorf("Service not found: %s (region=%s)", name, region)
 	}
-	return gcloud.Service{}, fmt.Errorf("서비스를 찾을 수 없습니다: %s", name)
+	return gcloud.Service{}, fmt.Errorf("Service not found: %s", name)
 }
 
 func (g GCloudController) SetSplit(ctx context.Context, svc gcloud.Service, split map[string]int) (string, error) {

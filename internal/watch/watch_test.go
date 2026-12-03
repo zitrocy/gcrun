@@ -63,7 +63,7 @@ func TestEvaluateErrorRateAndInstances(t *testing.T) {
 	if a := byRule["5xx"]; a.Severity != "critical" {
 		t.Fatalf("25%% 5xx should be critical: %+v", a)
 	}
-	if a := byRule["instances"]; !strings.Contains(a.Message, "상한 근접") {
+	if a := byRule["instances"]; !strings.Contains(a.Message, "near scale cap") {
 		t.Fatalf("instance ceiling message wrong: %+v", a)
 	}
 	if !strings.Contains(byRule["5xx"].Title(), "api") {
@@ -167,7 +167,7 @@ func TestInstanceSpike(t *testing.T) {
 	if len(alerts) != 1 || alerts[0].Rule != "instances" {
 		t.Fatalf("expected an instance spike alert, got %+v", alerts)
 	}
-	if !strings.Contains(alerts[0].Message, "급등") || !strings.Contains(alerts[0].Message, "2 → 7") {
+	if !strings.Contains(alerts[0].Message, "spike") || !strings.Contains(alerts[0].Message, "2 → 7") {
 		t.Fatalf("spike message wrong: %s", alerts[0].Message)
 	}
 }
