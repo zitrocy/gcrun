@@ -101,29 +101,29 @@ func DefaultSteps() []int { return []int{10, 30, 100} }
 // Validate checks option sanity before any gcloud call.
 func (o Options) Validate() error {
 	if strings.TrimSpace(o.Service) == "" {
-		return errors.New("서비스 이름이 필요합니다 (-s)")
+		return errors.New("Service name required (-s)")
 	}
 	if len(o.Steps) == 0 {
-		return errors.New("트래픽 단계가 비어 있습니다")
+		return errors.New("Traffic steps are empty")
 	}
 	prev := 0
 	for _, s := range o.Steps {
 		if s <= 0 || s > 100 {
-			return fmt.Errorf("단계 값은 1~100 사이여야 합니다: %d", s)
+			return fmt.Errorf("Step values must be between 1 and 100: %d", s)
 		}
 		if s <= prev {
-			return fmt.Errorf("단계는 오름차순이어야 합니다: %v", o.Steps)
+			return fmt.Errorf("Steps must be ascending: %v", o.Steps)
 		}
 		prev = s
 	}
 	if prev != 100 {
-		return fmt.Errorf("마지막 단계는 100%%여야 합니다 (받은 값: %d)", prev)
+		return fmt.Errorf("The last step must be 100%% (got: %d)", prev)
 	}
 	if o.Interval <= 0 {
-		return errors.New("관찰 간격은 0보다 커야 합니다")
+		return errors.New("Watch interval must be > 0")
 	}
 	if o.MaxErrorRate <= 0 && o.MaxP95 <= 0 && !o.RequireData {
-		return errors.New("롤백 조건이 없습니다 — 5xx 임계치나 p95 임계치를 하나 이상 지정하세요")
+		return errors.New("No rollback condition — set at least one 5xx or p95 threshold")
 	}
 	return nil
 }
@@ -163,7 +163,7 @@ func Run(ctx context.Context, ctrl Controller, prober Prober, opt Options) (Resu
 		target = svc.Status.LatestReadyRevisionName
 	}
 	if target == "" {
-		return res, errors.New("승격할 리비전을 찾지 못했습니다 (latest ready 리비전 없음)")
+		return res, errors.New("No revision to promote found (no latest-ready revision)")
 	}
 	res.Target = target
 
@@ -172,20 +172,20 @@ func Run(ctx context.Context, ctrl Controller, prober Prober, opt Options) (Resu
 		stable = pickStable(svc, target)
 	}
 	if stable == "" {
-		return res, fmt.Errorf("롤백 대상(이전 안정 리비전)을 찾지 못했습니다 — --stable 로 지정하세요 (대상: %s)", target)
+		return res, fmt.Errorf("No rollback target (previous stable revision) found — specify one with --stable (target: %s)", target)
 	}
 	if stable == target {
-		return res, errors.New("대상 리비전과 안정 리비전이 같습니다 — 새 리비전이 배포됐는지 확인하세요")
+		return res, errors.New("Target and stable revisions are the same — check that a new revision was deployed")
 	}
 	res.Stable = stable
 
 	fmt.Fprintf(opt.Out, "▶ canary: %s\n", svc.Metadata.Name)
-	fmt.Fprintf(opt.Out, "  대상 리비전  %s\n", target)
-	fmt.Fprintf(opt.Out, "  안정 리비전  %s\n", stable)
-	fmt.Fprintf(opt.Out, "  단계         %s  (간격 %s)\n", joinSteps(opt.Steps), opt.Interval)
-	fmt.Fprintf(opt.Out, "  임계치       %s\n", thresholdText(opt))
+	fmt.Fprintf(opt.Out, "  target revision  %s\n", target)
+	fmt.Fprintf(opt.Out, "  stable revision  %s\n", stable)
+	fmt.Fprintf(opt.Out, "  step         %s  (interval %s)\n", joinSteps(opt.Steps), opt.Interval)
+	fmt.Fprintf(opt.Out, "  threshold    %s\n", thresholdText(opt))
 	if opt.DryRun {
-		fmt.Fprintln(opt.Out, "  [dry-run] 실제 트래픽은 바꾸지 않습니다.")
+		fmt.Fprintln(opt.Out, "  [dry-run] no traffic is actually changed.")
 		fmt.Fprintln(opt.Out)
 		for i, pct := range opt.Steps {
 			split := splitFor(target, stable, pct)
@@ -215,7 +215,7 @@ func Run(ctx context.Context, ctrl Controller, prober Prober, opt Options) (Resu
 			// A half-applied rollout is worse than a rollback: send everything
 			// back to the stable revision and report the original error.
 			if rbErr := rollback(ctx, ctrl, svc, stable, opt, &res); rbErr != nil {
-				return res, fmt.Errorf("%w (롤백도 실패: %v)", err, rbErr)
+				return res, fmt.Errorf("%w (rollback also failed: %v)", err, rbErr)
 			}
 			return res, err
 		}
@@ -223,7 +223,7 @@ func Run(ctx context.Context, ctrl Controller, prober Prober, opt Options) (Resu
 
 		if err := opt.Sleep(ctx, opt.Interval); err != nil {
 			if rbErr := rollback(ctx, ctrl, svc, stable, opt, &res); rbErr != nil {
-				return res, fmt.Errorf("%w (롤백도 실패: %v)", err, rbErr)
+				return res, fmt.Errorf("%w (rollback also failed: %v)", err, rbErr)
 			}
 			return res, err
 		}
@@ -232,31 +232,31 @@ func Run(ctx context.Context, ctrl Controller, prober Prober, opt Options) (Resu
 		step := StepResult{Percent: pct, Split: split, Health: h, At: opt.Now()}
 		if err != nil {
 			step.Verdict = "breached"
-			step.Note = "메트릭 조회 실패: " + err.Error()
+			step.Note = "Failed to query metrics: " + err.Error()
 			res.Steps = append(res.Steps, step)
 			fmt.Fprintf(opt.Out, "      ⚠ %s\n", step.Note)
 			if rbErr := rollback(ctx, ctrl, svc, stable, opt, &res); rbErr != nil {
-				return res, fmt.Errorf("%w (롤백도 실패: %v)", err, rbErr)
+				return res, fmt.Errorf("%w (rollback also failed: %v)", err, rbErr)
 			}
 			return res, err
 		}
 
-		fmt.Fprintf(opt.Out, "      관찰: %s\n", healthText(h))
+		fmt.Fprintf(opt.Out, "      observe: %s\n", healthText(h))
 		if breach := evaluate(h, opt); breach != "" {
 			step.Verdict = "breached"
 			step.Note = breach
 			res.Steps = append(res.Steps, step)
 			res.RolledBack = true
 			res.RollbackReason = breach
-			fmt.Fprintf(opt.Out, "      ✗ %s — 이전 안정 리비전으로 즉시 롤백\n", breach)
+			fmt.Fprintf(opt.Out, "      ✗ %s — immediate rollback to the previous stable revision\n", breach)
 			if rbErr := rollback(ctx, ctrl, svc, stable, opt, &res); rbErr != nil {
-				return res, fmt.Errorf("%s (롤백 실패: %v)", breach, rbErr)
+				return res, fmt.Errorf("%s (rollback failed: %v)", breach, rbErr)
 			}
 			return res, nil
 		}
 		if h.NoData || (opt.MinRequests > 0 && h.Requests < opt.MinRequests) {
 			step.Verdict = "no-data"
-			step.Note = "트래픽이 거의 없어 판정 보류"
+			step.Note = "Almost no traffic — verdict deferred"
 			fmt.Fprintf(opt.Out, "      … %s\n", step.Note)
 		} else {
 			step.Verdict = "ok"
@@ -266,7 +266,7 @@ func Run(ctx context.Context, ctrl Controller, prober Prober, opt Options) (Resu
 	}
 
 	res.FinalSplit = splitFor(target, stable, 100)
-	fmt.Fprintf(opt.Out, "\n✔ %d%% 전환 완료 — %s\n", 100, target)
+	fmt.Fprintf(opt.Out, "\n✔ %d%% shift done — %s\n", 100, target)
 	return res, nil
 }
 
@@ -276,7 +276,7 @@ func rollback(ctx context.Context, ctrl Controller, svc gcloud.Service, stable s
 		return err
 	}
 	res.FinalSplit = map[string]int{stable: 100}
-	fmt.Fprintf(opt.Out, "      ↺ 롤백 완료 — %s=100\n", stable)
+	fmt.Fprintf(opt.Out, "      ↺ rollback done — %s=100\n", stable)
 	return nil
 }
 
@@ -284,7 +284,7 @@ func rollback(ctx context.Context, ctrl Controller, svc gcloud.Service, stable s
 func evaluate(h gcloud.Health, opt Options) string {
 	if h.NoData {
 		if opt.RequireData {
-			return "메트릭 데이터 없음 (--require-data)"
+			return "No metric data (--require-data)"
 		}
 		return ""
 	}
@@ -296,7 +296,7 @@ func evaluate(h gcloud.Health, opt Options) string {
 	}
 	if opt.MinRequests > 0 && h.Requests < opt.MinRequests {
 		if opt.RequireData {
-			return fmt.Sprintf("요청 %.1f req/s < 최소 %.1f", h.Requests, opt.MinRequests)
+			return fmt.Sprintf("requests %.1f req/s < min %.1f", h.Requests, opt.MinRequests)
 		}
 	}
 	return ""
@@ -349,19 +349,19 @@ func thresholdText(opt Options) string {
 		parts = append(parts, fmt.Sprintf("p95 > %s", opt.MaxP95))
 	}
 	if opt.RequireData {
-		parts = append(parts, "데이터 없으면 롤백")
+		parts = append(parts, "Roll back when data is missing")
 	}
 	if len(parts) == 0 {
-		return "없음"
+		return "None"
 	}
-	return strings.Join(parts, " 또는 ")
+	return strings.Join(parts, " or ")
 }
 
 func healthText(h gcloud.Health) string {
 	if h.NoData {
-		return "데이터 없음"
+		return "No data"
 	}
-	return fmt.Sprintf("5xx %.2f%% (%.1f req/s) · p95 %s · 인스턴스 %.0f",
+	return fmt.Sprintf("5xx %.2f%% (%.1f req/s) · p95 %s · instances %.0f",
 		h.ErrorRate, h.Requests, msDuration(h.P95Ms), h.Instances)
 }
 

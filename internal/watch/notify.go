@@ -32,13 +32,13 @@ func (s *Slack) Notify(ctx context.Context, a Alert) error {
 	}
 	text := fmt.Sprintf("%s *%s* · `%s`\n%s", icon, a.Service, a.Rule, a.Message)
 	if a.Project != "" {
-		text += fmt.Sprintf("\n프로젝트 `%s`", a.Project)
+		text += fmt.Sprintf("\nProject `%s`", a.Project)
 	}
 	if a.Region != "" {
-		text += " / 리전 `" + a.Region + "`"
+		text += " / region `" + a.Region + "`"
 	}
 	if a.URL != "" {
-		text += "\n<" + a.URL + "|서비스 열기>"
+		text += "\n<" + a.URL + "|open service>"
 	}
 	payload := map[string]any{"text": text}
 	return postWebhook(ctx, s.client(), s.URL, payload)
@@ -61,10 +61,10 @@ func (d *Discord) Notify(ctx context.Context, a Alert) error {
 	}
 	desc := a.Message
 	if a.Project != "" {
-		desc += "\n프로젝트: `" + a.Project + "`"
+		desc += "\nProject: `" + a.Project + "`"
 	}
 	if a.Region != "" {
-		desc += " · 리전: `" + a.Region + "`"
+		desc += " · region: `" + a.Region + "`"
 	}
 	if a.URL != "" {
 		desc += "\n" + a.URL
@@ -103,7 +103,7 @@ func httpClient(c *http.Client) *http.Client {
 
 func postWebhook(ctx context.Context, c *http.Client, endpoint string, payload any) error {
 	if strings.TrimSpace(endpoint) == "" {
-		return fmt.Errorf("웹훅 URL이 비어 있습니다")
+		return fmt.Errorf("Webhook URL is empty")
 	}
 	b, err := json.Marshal(payload)
 	if err != nil {

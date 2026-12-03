@@ -50,7 +50,7 @@ func (m Model) startProxy(svc gcloud.Service) tea.Cmd {
 		args = append(args, "--impersonate-service-account", m.cli.Impersonate)
 	}
 	c := exec.Command("gcloud", args...)
-	return ttyExec(c, "프록시 종료 — "+svc.Metadata.Name)
+	return ttyExec(c, "proxy ended — "+svc.Metadata.Name)
 }
 
 // startShell drops into the user's $SHELL with service context exported and a
@@ -66,15 +66,15 @@ func (m Model) startShell(svc gcloud.Service) tea.Cmd {
 │ project: %s
 │ url    : %s
 │
-│ 변수: $GCRUN_SERVICE  $GCRUN_REGION  $GCRUN_PROJECT  $GCRUN_URL
-│ 빠른 명령:
+│ vars: $GCRUN_SERVICE  $GCRUN_REGION  $GCRUN_PROJECT  $GCRUN_URL
+│ quick commands:
 │   gcloud run services describe $GCRUN_SERVICE --region $GCRUN_REGION
 │   gcloud run services proxy    $GCRUN_SERVICE --region $GCRUN_REGION
 │   gcloud run services update   $GCRUN_SERVICE --region $GCRUN_REGION --set-env-vars K=V
 │   gcloud logging read 'resource.labels.service_name="'"$GCRUN_SERVICE"'"' --limit 50
 │   curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" $GCRUN_URL
 │
-│ exit 하면 gcrun으로 돌아갑니다.
+│ exit returns you to gcrun.
 └─%s
 `, svc.Metadata.Name, svc.Region(), m.project, svc.Status.URL, "")
 
@@ -88,12 +88,12 @@ func (m Model) startShell(svc gcloud.Service) tea.Cmd {
 		"GCRUN_BANNER="+banner,
 		"SHELL="+sh,
 	)
-	return ttyExec(c, "셸 종료 — gcrun 복귀")
+	return ttyExec(c, "Shell ended — back to gcrun")
 }
 
 // startBastionSSH SSHes into a VPC bastion host over an IAP tunnel. Cloud Run
 // services with internal ingress (and the private resources they talk to) are
-// only reachable from inside the VPC — this is the realistic "타고 들어가기".
+// only reachable from inside the VPC — this is the realistic way in.
 // The selected service's URL is shown so you can curl it once inside.
 func (m Model) startBastionSSH(inst gcloud.Instance, svc gcloud.Service) tea.Cmd {
 	inner := fmt.Sprintf("gcloud compute ssh %s --zone %s --tunnel-through-iap",
@@ -111,14 +111,14 @@ func (m Model) startBastionSSH(inst gcloud.Instance, svc gcloud.Service) tea.Cmd
 	var howto string
 	r := m.route
 	if r.Host != "" && r.LBIP != "" {
-		howto = fmt.Sprintf(`│ 내부 LB  : %s  →  Host: %s
+		howto = fmt.Sprintf(`│ internal LB : %s  →  Host: %s
 │
-│ 진입 후 내부에서 (LB 경유, 권장):
+│ once inside (via the LB, recommended):
 │   curl -sk https://%s/ -H "Host: %s" \
 │     --resolve %s:443:%s
-│   # DNS가 내부로 풀리면 그냥:  curl https://%s/
+│   # if DNS resolves internally, just:  curl https://%s/
 │
-│ 또는 run.app 직접 (in-VPC + 인증):
+│ or run.app directly (in-VPC + auth):
 │   curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" %s`,
 			r.LBIP, r.Host,
 			r.LBIP, r.Host,
@@ -128,23 +128,23 @@ func (m Model) startBastionSSH(inst gcloud.Instance, svc gcloud.Service) tea.Cmd
 	} else {
 		lb := r.LBIP
 		if lb == "" {
-			lb = "(내부 LB 미발견)"
+			lb = "(internal LB not found)"
 		}
-		howto = fmt.Sprintf(`│ 내부 LB  : %s
+		howto = fmt.Sprintf(`│ internal LB : %s
 │
-│ 진입 후 내부에서:
+│ once inside:
 │   curl %s
 │   curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" %s`,
 			lb, svc.Status.URL, svc.Status.URL)
 	}
 
 	banner := fmt.Sprintf(`
-┌─ gcrun · IAP 터널로 bastion 진입 ─
+┌─ gcrun · enter bastion over IAP tunnel ─
 │ bastion : %s  (%s · %s)
-│ 대상     : %s  [%s]
+│ target  : %s  [%s]
 %s
 │
-│ exit / Ctrl+D 하면 gcrun으로 돌아갑니다.
+│ exit / Ctrl+D returns you to gcrun.
 └─
 `, inst.Name, inst.Zone, inst.InternalIP,
 		svc.Metadata.Name, svc.Ingress(),
@@ -154,7 +154,7 @@ func (m Model) startBastionSSH(inst gcloud.Instance, svc gcloud.Service) tea.Cmd
 	c := exec.Command("sh", "-c", script)
 	c.Env = append(os.Environ(), "GCRUN_BANNER="+banner)
 
-	return ttyExec(c, "bastion 세션 종료 — "+inst.Name)
+	return ttyExec(c, "bastion session ended — "+inst.Name)
 }
 
 // startImageShellOnBastion SSHes into a bastion and runs the service's image as
@@ -164,7 +164,7 @@ func (m Model) startBastionSSH(inst gcloud.Instance, svc gcloud.Service) tea.Cmd
 func (m Model) startImageShellOnBastion(inst gcloud.Instance, svc gcloud.Service) tea.Cmd {
 	image := svc.Image()
 	if image == "" {
-		return func() tea.Msg { return actionMsg{err: fmt.Errorf("이미지 정보를 찾을 수 없습니다")} }
+		return func() tea.Msg { return actionMsg{err: fmt.Errorf("No image info found")} }
 	}
 	host := image
 	if i := strings.IndexByte(image, '/'); i > 0 {
@@ -173,9 +173,9 @@ func (m Model) startImageShellOnBastion(inst gcloud.Instance, svc gcloud.Service
 	// remote one-liner: auth docker to AR, then run the image with a shell.
 	remote := fmt.Sprintf(
 		"gcloud auth configure-docker %s -q >/dev/null 2>&1; "+
-			"echo '== %s 이미지로 컨테이너 진입 (live 인스턴스 아님) =='; "+
+			"echo '== enter a container from the %s image (not a live instance) =='; "+
 			"docker run --rm -it --entrypoint sh %s "+
-			"|| echo '[실패: bastion에 docker 없음 / sh 없는 이미지 / AR pull 권한 없음]'",
+			"|| echo '[failed: no docker on bastion / image has no sh / no AR pull permission]'",
 		host, svc.Metadata.Name, image)
 
 	args := []string{"compute", "ssh", inst.Name, "--zone", inst.Zone, "--tunnel-through-iap"}
@@ -187,7 +187,7 @@ func (m Model) startImageShellOnBastion(inst gcloud.Instance, svc gcloud.Service
 	}
 	args = append(args, "--command", remote, "--", "-t") // -t forces a remote TTY for docker -it
 	c := exec.Command("gcloud", args...)
-	return ttyExec(c, "이미지 셸 종료 — "+inst.Name)
+	return ttyExec(c, "image shell ended — "+inst.Name)
 }
 
 // backendClientCmd returns the suggested client command for an endpoint kind.
@@ -198,14 +198,14 @@ func backendClientCmd(ep gcloud.Endpoint) string {
 	case "Redis":
 		return fmt.Sprintf("redis-cli -h %s -p %d", ep.IP, ep.Port)
 	case "Kafka":
-		return fmt.Sprintf("kafkacat -b %s:%d -L   # 또는 kafka-topics --bootstrap-server %s:%d --list", ep.IP, ep.Port, ep.IP, ep.Port)
+		return fmt.Sprintf("kafkacat -b %s:%d -L   # or kafka-topics --bootstrap-server %s:%d --list", ep.IP, ep.Port, ep.IP, ep.Port)
 	case "ELK":
 		return fmt.Sprintf("curl -s http://%s:%d/_cat/indices?v", ep.IP, ep.Port)
 	default:
 		if ep.Port > 0 {
 			return fmt.Sprintf("nc -vz %s %d", ep.IP, ep.Port)
 		}
-		return "# 포트 미상 — 직접 지정하세요"
+		return "# port unknown — set it manually"
 	}
 }
 
@@ -215,13 +215,13 @@ func (m Model) startBackendShell(inst gcloud.Instance, ep gcloud.Endpoint) tea.C
 	sh := "bash"
 	cmd := backendClientCmd(ep)
 	banner := fmt.Sprintf(`
-┌─ gcrun · %s 백엔드 접속 (bastion: %s) ─
-│ 대상   : %s  %s:%d
+┌─ gcrun · %s backend access (bastion: %s) ─
+│ target : %s  %s:%d
 │
-│ 추천 명령 (자격증명은 직접 채우세요):
+│ suggested command (fill in credentials yourself):
 │   %s
 │
-│ 위 명령을 붙여넣고 실행하세요. exit 하면 gcrun으로 복귀.
+│ paste and run the command above. exit returns you to gcrun.
 └─
 `, ep.Kind, inst.Name, ep.Kind, ep.IP, ep.Port, cmd)
 
@@ -235,5 +235,5 @@ func (m Model) startBackendShell(inst gcloud.Instance, ep gcloud.Endpoint) tea.C
 	script := fmt.Sprintf(`printf '%%s\n' "$GCRUN_BANNER"; exec %s`, inner)
 	c := exec.Command(sh, "-c", script)
 	c.Env = append(os.Environ(), "GCRUN_BANNER="+banner)
-	return ttyExec(c, ep.Kind+" 세션 종료 — "+inst.Name)
+	return ttyExec(c, ep.Kind+" session ended — "+inst.Name)
 }

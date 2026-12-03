@@ -17,114 +17,114 @@ type helpGroup struct {
 // is intentionally exhaustive, grouped by context, and explains *why* (e.g. the
 // Cloud Run no-exec caveat) rather than just listing keys.
 var helpGroups = []helpGroup{
-	{title: "전역", entries: []helpEntry{
-		{"?", "이 도움말 열기/닫기 · ↑↓로 스크롤"},
-		{"q  /  Ctrl+C", "프로그램 종료. Esc로는 절대 종료되지 않습니다."},
-		{"Esc", "한 단계 뒤로. 서비스 목록 최상위에서는 활성 필터만 해제합니다."},
-		{"r", "현재 화면 데이터 새로고침 (gcloud 재조회)."},
+	{title: "Global", entries: []helpEntry{
+		{"?", "Open/close this help · ↑↓ to scroll"},
+		{"q  /  Ctrl+C", "Quit the program. Esc never quits."},
+		{"Esc", "Back one screen. At the top of the service list it only clears the active filter."},
+		{"r", "Refresh the current screen (re-query gcloud)."},
 	}},
-	{title: "이동 (목록 · 뷰포트 공통)", entries: []helpEntry{
-		{"↑ / k", "한 줄 위로"},
-		{"↓ / j", "한 줄 아래로"},
-		{"g / Home", "맨 위로 점프"},
-		{"G / End", "맨 아래로 점프"},
-		{"PgUp / Ctrl+U", "한 페이지 위로"},
-		{"PgDn / Ctrl+D", "한 페이지 아래로"},
-		{"마우스 휠", "스크롤 (마우스 지원 터미널)"},
+	{title: "Move (shared by list and viewport)", entries: []helpEntry{
+		{"↑ / k", "One line up"},
+		{"↓ / j", "One line down"},
+		{"g / Home", "Jump to the top"},
+		{"G / End", "Jump to the bottom"},
+		{"PgUp / Ctrl+U", "Page up"},
+		{"PgDn / Ctrl+D", "Page down"},
+		{"Mouse wheel", "Scroll (mouse-capable terminals)"},
 	}},
-	{title: "서비스 목록", entries: []helpEntry{
-		{"1/2/3 · Tab", "섹션 포커스: 1 리소스(리스트) · 2 모니터 · 3 로그 (Cmd+숫자는 터미널이 가로채서 안 됨)"},
-		{"Enter", "선택 서비스 상세 보기"},
-		{"l", "로그 뷰어 (실시간 tail)"},
-		{"m", "모니터링 대시보드 (메트릭)"},
-		{"y", "YAML(describe) 보기"},
-		{"o", "서비스 URL을 기본 브라우저로 열기"},
-		{"b", "bastion 타고 VPC 진입 (아래 '셸 / 접속' 참고)"},
-		{"p", "인증 프록시 시작"},
-		{"S", "컨텍스트 셸 진입"},
-		{"x", "컨텍스트 전환 (프로파일·프로젝트·리전)"},
-		{"J", "Cloud Run Jobs 목록 (또는 : 팔레트에서 jobs)"},
-		{"/", "이름으로 실시간 필터. 입력하면서 좁혀지고, Enter 확정 · Esc 취소."},
+	{title: "Service list", entries: []helpEntry{
+		{"1/2/3 · Tab", "Section focus: 1 resources (list) · 2 monitor · 3 logs (Cmd+number is captured by the terminal)"},
+		{"Enter", "View the selected service"},
+		{"l", "Log viewer (live tail)"},
+		{"m", "Monitoring dashboard (metrics)"},
+		{"y", "View YAML (describe)"},
+		{"o", "Open the service URL in your default browser"},
+		{"b", "Enter the VPC via a bastion (see 'Shell / access' below)"},
+		{"p", "Start the auth proxy"},
+		{"S", "Enter the context shell"},
+		{"x", "Switch context (profile · project · region)"},
+		{"J", "Cloud Run Jobs list (or : palette then jobs)"},
+		{"/", "Live filter by name. Narrows as you type, Enter to confirm · Esc to cancel."},
 	}},
-	{title: "서비스 상세", intro: "개요 · 스케일링 · 컨테이너 · 환경변수 · 트래픽 분할을 한 화면에서 봅니다.", entries: []helpEntry{
-		{"v", "리비전 목록으로 이동"},
-		{"l", "로그 뷰어 열기"},
-		{"m", "모니터링 대시보드"},
-		{"n", "네트워크 토폴로지 / 연결성"},
-		{"y", "YAML 보기"},
-		{"b / p / S", "bastion 진입 / 프록시 / 컨텍스트 셸"},
-		{"t", "트래픽 100%를 최신 리비전으로 이동 (확인 후 실행)"},
-		{"s", "스케일 변경 (min,max) — 확인 다이얼로그에 gcloud 명령 표시 후 y로만 실행"},
-		{"e", "환경변수 추가/수정 (KEY=VALUE) — 새 리비전 배포"},
-		{"i", "이미지 교체 = 재배포 (전체 이미지 경로) — 새 리비전"},
-		{"o", "URL 브라우저로 열기"},
+	{title: "Service detail", intro: "Overview · scaling · container · env vars · traffic split on one screen.", entries: []helpEntry{
+		{"v", "Go to the revisions list"},
+		{"l", "Open the log viewer"},
+		{"m", "Monitoring dashboard"},
+		{"n", "Network topology / connectivity"},
+		{"y", "View YAML"},
+		{"b / p / S", "bastion enter / proxy / context shell"},
+		{"t", "Move 100% traffic to the latest revision (runs after confirm)"},
+		{"s", "Change scale (min,max) — the confirm dialog shows the gcloud command; runs only on y"},
+		{"e", "Add/update env vars (KEY=VALUE) — deploys a new revision"},
+		{"i", "Swap the image = redeploy (full image path) — new revision"},
+		{"o", "Open URL in browser"},
 	}},
-	{title: "리비전", intro: "트래픽 비중과 준비 상태를 리비전별로 봅니다.", entries: []helpEntry{
-		{"R", "선택 리비전으로 롤백 — 트래픽 100% 이동 (확인 후 실행)"},
-		{"Esc", "상세로 돌아가기"},
+	{title: "Revisions", intro: "Traffic split by revision and ready state.", entries: []helpEntry{
+		{"R", "Roll back to the selected revision — move 100% traffic (runs after confirm)"},
+		{"Esc", "Back to detail"},
 	}},
-	{title: "로그 뷰어", intro: "Cloud Logging을 3초 주기로 폴링해 tail합니다. 색상은 심각도 기준.", entries: []helpEntry{
-		{"f", "실시간 tail 켜기/끄기. 끄면 스크롤이 고정됩니다."},
-		{"s", "심각도 필터 순환: ALL → INFO+ → WARN+ → ERROR+ (해당 레벨 이상만)"},
-		{"/", "텍스트 검색. 입력 중 실시간으로 일치 항목만 남고 하이라이트됩니다."},
-		{"w", "긴 줄 줄바꿈(wrap) 토글"},
-		{"T", "타임스탬프(로컬 시간) 표시 토글"},
-		{"c", "현재 버퍼 비우기 (화면 클리어, 이후 tail은 계속)"},
-		{"r", "최근 1시간치를 처음부터 다시 로드"},
-		{"Esc", "이전 화면으로 (tail 중지)"},
+	{title: "Log viewer", intro: "Polls Cloud Logging every 3s to tail. Colored by severity.", entries: []helpEntry{
+		{"f", "Toggle live tail on/off. Off freezes scrolling."},
+		{"s", "Severity filter cycle: ALL → INFO+ → WARN+ → ERROR+ (that level and above)"},
+		{"/", "Text search. Keeps and highlights only matches as you type."},
+		{"w", "Toggle line wrap"},
+		{"T", "Toggle timestamps (local time)"},
+		{"c", "Clear the current buffer (clears the screen; tail continues)"},
+		{"r", "Reload the last hour from the start"},
+		{"Esc", "Previous screen (stop tail)"},
 	}},
-	{title: "셸 / 접속  ⚠ Cloud Run은 live 인스턴스 exec이 없습니다", intro: "ECS exec·kubectl exec처럼 '돌아가는 인스턴스'에 붙는 건 불가능합니다. internal 인그레스 서비스는 VPC 밖에서 안 닿으므로 bastion을 타고 들어가야 합니다.", entries: []helpEntry{
-		{"b  bastion 진입", "서비스가 속한 VPC의 GCE 인스턴스를 골라 IAP 터널로 SSH 진입. 내부에서 internal URL을 curl하거나 DB 등 사설 리소스에 접근. internal 인그레스 서비스의 정석 접근법."},
-		{"p  프록시", "gcloud run services proxy. 인증 로컬 프록시로 localhost 호출. 단 internal 인그레스 서비스는 VPC 밖이라 보통 실패 — public 서비스용."},
-		{"S  컨텍스트 셸", "로컬 $SHELL로 빠져나가되 $GCRUN_SERVICE/REGION/PROJECT/URL 변수와 gcloud 치트시트를 깔아줍니다. 인스턴스 접속이 아니라 'gcloud 칠 때 편하라고'. exit로 복귀."},
+	{title: "Shell / access  ⚠ Cloud Run has no exec into a live instance", intro: "You can't attach to a running instance the way ECS exec / kubectl exec do. Internal-ingress services are unreachable from outside the VPC, so you go in through a bastion.", entries: []helpEntry{
+		{"b  enter bastion", "Pick a GCE instance in the service's VPC and SSH in over an IAP tunnel. From there curl the internal URL or reach private resources like a DB. The standard way into an internal-ingress service."},
+		{"p  proxy", "gcloud run services proxy. An authenticated local proxy you call on localhost. Usually fails for internal-ingress services (outside the VPC) — meant for public ones."},
+		{"S  context shell", "Drops you into your local $SHELL with $GCRUN_SERVICE/REGION/PROJECT/URL set and a gcloud cheat sheet — not a connection to the instance, just a comfortable place to type gcloud. exit to return."},
 	}},
-	{title: "VPC 접속 (bastion 목록)", intro: "b 키로 진입. 서비스의 VPC에 속한 인스턴스를 보여줍니다. 진입 시 그 서비스의 내부 LB Host/IP를 자동 탐색해, SSH 배너에 바로 쓸 curl 명령을 박아줍니다.", entries: []helpEntry{
-		{"1-9", "번호로 바로 그 인스턴스에 IAP SSH 접속"},
-		{"Enter", "커서로 선택한 인스턴스에 IAP SSH 진입 (외부 IP 없어도 OK). exit/Ctrl+D로 복귀"},
-		{"i", "이미지 셸 — 그 bastion에서 서비스 이미지를 docker run으로 띄워 셸 진입 (같은 컨테이너 환경, in-VPC). docker+AR pull 권한 필요"},
-		{"r", "인스턴스 목록 새로고침"},
-		{"Esc", "이전 화면으로"},
+	{title: "VPC access (bastion list)", intro: "Enter with b. Shows the instances in the service's VPC. On entry it auto-detects the service's internal LB host/IP and prints a ready-to-run curl command in the SSH banner.", entries: []helpEntry{
+		{"1-9", "IAP SSH straight into that instance by number"},
+		{"Enter", "IAP SSH into the instance under the cursor (works without an external IP). exit/Ctrl+D to return"},
+		{"i", "Image shell — run the service image with docker run on that bastion and get a shell (same container env, in-VPC). Needs docker + AR pull permission"},
+		{"r", "Refresh the instance list"},
+		{"Esc", "Previous screen"},
 	}},
-	{title: "컨텍스트 전환 (x)", intro: "gcloud 프로파일·프로젝트·리전을 TUI 안에서 바꿉니다. 적용하면 즉시 그 컨텍스트로 서비스 목록을 다시 불러옵니다.", entries: []helpEntry{
-		{"x", "컨텍스트 전환 화면 열기"},
-		{"Tab / 1 2 3", "프로파일 ↔ 프로젝트 ↔ 리전 모드 전환"},
-		{"Enter", "선택 적용 (프로파일 activate / 프로젝트 set / 리전 필터)"},
-		{"/", "프로젝트 모드에서 이름·ID 필터"},
-		{"Esc", "닫기"},
+	{title: "Switch context (x)", intro: "Switch gcloud profile, project and region inside the TUI. Applying reloads the service list in that context immediately.", entries: []helpEntry{
+		{"x", "Open the context-switch screen"},
+		{"Tab / 1 2 3", "Switch profile ↔ project ↔ region mode"},
+		{"Enter", "Apply selection (activate profile / set project / filter region)"},
+		{"/", "Filter by name/ID in project mode"},
+		{"Esc", "Close"},
 	}},
-	{title: "모니터링 (m)", intro: "Cloud Monitoring 메트릭을 스파크라인으로. 요청률·에러율·지연(p50/p95/p99)·인스턴스 수·CPU/메모리.", entries: []helpEntry{
-		{"m", "선택 서비스의 모니터링 대시보드 열기"},
-		{"W", "시간 범위 순환: 30분 → 1시간 → 3시간 → 6시간"},
-		{"a", "자동 새로고침(30초) 켜기/끄기"},
-		{"r", "지금 즉시 다시 조회"},
-		{"Esc", "이전 화면으로"},
+	{title: "Monitoring (m)", intro: "Cloud Monitoring metrics as sparklines: request rate, error rate, latency (p50/p95/p99), instance count, CPU/memory.", entries: []helpEntry{
+		{"m", "Open the monitoring dashboard for the selected service"},
+		{"W", "Window cycle: 30m → 1h → 3h → 6h"},
+		{"a", "Auto-refresh (30s) on/off"},
+		{"r", "Re-query right now"},
+		{"Esc", "Previous screen"},
 	}},
-	{title: "네트워크 / 연결성 (n)", intro: "서비스 기준 VPC 토폴로지(당신→bastion→내부LB→서비스→DB/Redis/Kafka/ELK)와 연결성 테스트.", entries: []helpEntry{
-		{"n", "네트워크 토폴로지 + 연결성 화면 열기"},
-		{"a", "터미널 애니메이션 토폴로지 — 요청 점이 흐르는 뷰(빨강=5xx). gcrun 안에서 바로"},
-		{"↑↓ / 1-9", "백엔드(DB/Redis/Kafka/ELK)에 bastion 경유 접속 — 추천 클라이언트 명령이 깔린 셸로 진입"},
-		{"(자동)", "내 노트북에서 run.app DNS/TCP/HTTP 검사 — internal이면 차단되는 게 정상"},
-		{"t", "bastion 경유로 내부 LB·백엔드까지 실제 도달 검사 (IAP SSH 1회로 일괄)"},
-		{"r", "토폴로지 새로고침"},
-		{"Esc", "이전 화면으로"},
+	{title: "Network / connectivity (n)", intro: "VPC topology from the service's view (you→bastion→internal LB→service→DB/Redis/Kafka/ELK) with a connectivity test.", entries: []helpEntry{
+		{"n", "Open the network topology + connectivity screen"},
+		{"a", "Animated topology — request dots flowing (red=5xx). Right inside gcrun"},
+		{"↑↓ / 1-9", "Reach backends (DB/Redis/Kafka/ELK) through a bastion — a shell preloaded with suggested client commands"},
+		{"(auto)", "DNS/TCP/HTTP checks to run.app from your laptop — being blocked is normal for internal ingress"},
+		{"t", "Actually reach the internal LB and backends through a bastion (one IAP SSH, batched)"},
+		{"r", "Refresh topology"},
+		{"Esc", "Previous screen"},
 	}},
-	{title: "Cloud Run Jobs (J)", intro: "서비스와 별개인 Jobs. 목록에서 Enter로 실행 이력, e로 지금 실행(확인 후).", entries: []helpEntry{
-		{"J", "Jobs 목록 열기 (서비스 목록에서)"},
-		{"Enter", "선택 잡의 실행 이력(executions) 보기"},
-		{"e", "잡 지금 실행 (확인 다이얼로그 후 gcloud run jobs execute)"},
-		{"r / Esc", "새로고침 / 뒤로"},
+	{title: "Cloud Run Jobs (J)", intro: "Jobs, separate from services. Enter for run history, e to run now (after confirm).", entries: []helpEntry{
+		{"J", "Open the Jobs list (from the service list)"},
+		{"Enter", "Show run history (executions) of the selected job"},
+		{"e", "Run the job now (gcloud run jobs execute after a confirm dialog)"},
+		{"r / Esc", "Refresh / back"},
 	}},
-	{title: "명령 팔레트 ( : )", intro: "어디서든 ':'로 열어 서비스 점프 또는 명령 실행. 입력하면 서비스/명령이 실시간 필터됨.", entries: []helpEntry{
-		{":", "팔레트 열기"},
-		{"서비스명 입력", "그 서비스 상세로 점프"},
-		{"logs/monitor/network/bastion/yaml/context", "현재 서비스에 해당 동작"},
-		{"복사: URL / curl / 이미지 / env", "클립보드로 복사 (pbcopy)"},
-		{"↑↓ · Enter · Esc", "이동 · 실행 · 닫기"},
+	{title: "Command palette ( : )", intro: "Open ':' anywhere to jump to a service or run a command. Typing filters services/commands live.", entries: []helpEntry{
+		{":", "Open the palette"},
+		{"Type a service name", "Jump to that service's detail"},
+		{"logs/monitor/network/bastion/yaml/context", "this action on the current service"},
+		{"Copy: URL / curl / image / env", "Copy to clipboard (pbcopy)"},
+		{"↑↓ · Enter · Esc", "move · run · close"},
 	}},
-	{title: "설정 저장", intro: "마지막 프로젝트·리전·impersonate·모니터링 범위를 ~/.config(또는 ~/Library/Application Support)/gcrun/state.json 에 저장해 다음 실행 때 복원. -p 플래그가 있으면 그게 우선.", entries: nil},
-	{title: "확인 다이얼로그", entries: []helpEntry{
-		{"y / Enter", "실행"},
-		{"n / Esc", "취소"},
+	{title: "Save settings", intro: "Saves the last project, region, impersonation and monitoring window to ~/.config (or ~/Library/Application Support)/gcrun/state.json and restores them next run. A -p flag takes precedence.", entries: nil},
+	{title: "Confirm dialog", entries: []helpEntry{
+		{"y / Enter", "Run"},
+		{"n / Esc", "Cancel"},
 	}},
 }
 
@@ -161,9 +161,9 @@ func (m *Model) openHelp() {
 }
 
 func (m Model) helpView() string {
-	title := helpTitleStyle.Render("gcrun — Cloud Run TUI  ·  도움말")
-	sub := helpDescStyle.Render("gcloud 인증을 그대로 사용 · 변경 작업은 모두 실행 전 확인")
-	foot := helpDescStyle.Render("↑↓ 스크롤  ·  ? / Esc / q 로 닫기")
+	title := helpTitleStyle.Render("gcrun — Cloud Run TUI  ·  Help")
+	sub := helpDescStyle.Render("Uses your gcloud auth as-is · every change is confirmed before it runs")
+	foot := helpDescStyle.Render("↑↓ scroll  ·  ? / Esc / q to close")
 	body := title + "\n" + sub + "\n\n" + m.helpVP.View() + "\n\n" + foot
 	box := helpBoxStyle.Render(body)
 	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, box)
@@ -213,10 +213,10 @@ func (m Model) dialogOverlay(bg string) string {
 	for _, ln := range strings.Split(m.dlg.prompt, "\n") {
 		wrapped = append(wrapped, wrapText(ln, maxw))
 	}
-	content := warnStyle.Render("⚠  확인") + "\n\n" +
+	content := warnStyle.Render("⚠  Confirm") + "\n\n" +
 		strings.Join(wrapped, "\n") + "\n\n" +
-		helpKeyStyle.Render("y/Enter") + helpDescStyle.Render(" 실행    ") +
-		helpKeyStyle.Render("n/Esc") + helpDescStyle.Render(" 취소")
+		helpKeyStyle.Render("y/Enter") + helpDescStyle.Render(" run    ") +
+		helpKeyStyle.Render("n/Esc") + helpDescStyle.Render(" cancel")
 	box := dialogBoxStyle.MaxWidth(maxw + 8).Render(content)
 	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, box)
 }

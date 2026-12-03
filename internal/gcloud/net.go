@@ -15,7 +15,7 @@ import (
 // talks to, or an entry point).
 type Endpoint struct {
 	Name string
-	Kind string // "Internal LB", "Cloud SQL", "Redis", "Kafka", "ELK", "기타"
+	Kind string // "Internal LB", "Cloud SQL", "Redis", "Kafka", "ELK", "Other"
 	IP   string
 	Port int // 0 = unknown (skip TCP probe)
 }
@@ -125,7 +125,7 @@ func (c Client) BuildTopology(ctx context.Context, svc Service) (Topology, error
 		case strings.Contains(nl, "elk"), strings.Contains(nl, "elastic"):
 			t.Endpoints = append(t.Endpoints, Endpoint{Name: in.Name, Kind: "ELK", IP: in.InternalIP, Port: 9200})
 		default:
-			t.Endpoints = append(t.Endpoints, Endpoint{Name: in.Name, Kind: "기타", IP: in.InternalIP, Port: 0})
+			t.Endpoints = append(t.Endpoints, Endpoint{Name: in.Name, Kind: "Other", IP: in.InternalIP, Port: 0})
 		}
 	}
 
@@ -208,7 +208,7 @@ type ConnResult struct {
 
 // LaptopProbes runs reachability checks from the local machine against the
 // service's public endpoint. For internal-ingress services these are expected
-// to fail/!2xx — which itself confirms "외부에서 안 됨".
+// to fail/!2xx — which itself confirms it is blocked from outside.
 func (c Client) LaptopProbes(ctx context.Context, svc Service) []ConnResult {
 	var res []ConnResult
 	host := urlHost(svc.Status.URL)
@@ -220,7 +220,7 @@ func (c Client) LaptopProbes(ctx context.Context, svc Service) []ConnResult {
 	if ips, err := net.DefaultResolver.LookupHost(ctx, host); err == nil && len(ips) > 0 {
 		res = append(res, ConnResult{"DNS " + host, "laptop", true, ips[0]})
 	} else {
-		res = append(res, ConnResult{"DNS " + host, "laptop", false, "해석 실패"})
+		res = append(res, ConnResult{"DNS " + host, "laptop", false, "Parse failed"})
 	}
 
 	// TCP 443
@@ -230,7 +230,7 @@ func (c Client) LaptopProbes(ctx context.Context, svc Service) []ConnResult {
 		conn.Close()
 		res = append(res, ConnResult{"TCP " + host + ":443", "laptop", true, dur(start)})
 	} else {
-		res = append(res, ConnResult{"TCP " + host + ":443", "laptop", false, "연결 불가"})
+		res = append(res, ConnResult{"TCP " + host + ":443", "laptop", false, "Unreachable"})
 	}
 
 	// HTTP status
@@ -240,11 +240,11 @@ func (c Client) LaptopProbes(ctx context.Context, svc Service) []ConnResult {
 		resp.Body.Close()
 		detail := fmt.Sprintf("HTTP %d", resp.StatusCode)
 		if svc.InternalOnly() && resp.StatusCode != 200 {
-			detail += " (internal — 외부 차단 정상)"
+			detail += " (internal — external block is normal)"
 		}
 		res = append(res, ConnResult{"GET " + host, "laptop", resp.StatusCode < 500, detail})
 	} else {
-		res = append(res, ConnResult{"GET " + host, "laptop", false, "요청 실패 (internal이면 정상)"})
+		res = append(res, ConnResult{"GET " + host, "laptop", false, "Request failed (normal if internal)"})
 	}
 	return res
 }
@@ -294,9 +294,9 @@ func (c Client) BastionProbes(ctx context.Context, bastion Instance, t Topology)
 		parts := strings.SplitN(strings.TrimSpace(line), "|", 3)
 		switch {
 		case len(parts) == 2 && parts[0] == "OK":
-			res = append(res, ConnResult{parts[1], "bastion", true, "도달"})
+			res = append(res, ConnResult{parts[1], "bastion", true, "Reach"})
 		case len(parts) == 2 && parts[0] == "FAIL":
-			res = append(res, ConnResult{parts[1], "bastion", false, "도달 불가"})
+			res = append(res, ConnResult{parts[1], "bastion", false, "Unreachable"})
 		case len(parts) == 3 && parts[0] == "HTTP":
 			res = append(res, ConnResult{parts[1], "bastion", parts[2] != "000", "HTTP " + parts[2]})
 		}

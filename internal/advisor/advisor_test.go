@@ -58,7 +58,7 @@ func TestAnalyzeHealthy(t *testing.T) {
 	if rep.Worst != SeverityOK {
 		t.Fatalf("healthy service should have no warnings: %+v", rep.Findings)
 	}
-	if len(rep.Findings) != 1 || !strings.Contains(rep.Findings[0].Message, "특이사항 없음") {
+	if len(rep.Findings) != 1 || !strings.Contains(rep.Findings[0].Message, "Nothing notable") {
 		t.Fatalf("expected the all-clear finding: %+v", rep.Findings)
 	}
 	if rep.Metrics != true || rep.WindowMin != 60 {
@@ -75,15 +75,15 @@ func TestAnalyzeMetricsFindings(t *testing.T) {
 	m.P95 = []float64{6000}
 	rep := Analyze(testService(), m, true, 60)
 
-	if rep.Counts["심각"] != 1 {
+	if rep.Counts["Critical"] != 1 {
 		t.Fatalf("expected one critical (5xx), got %v", rep.Counts)
 	}
-	if rep.Counts["경고"] != 4 {
+	if rep.Counts["Warning"] != 4 {
 		t.Fatalf("expected cpu/mem/instances/p95 warnings, got %v", rep.Counts)
 	}
 	var sawError, sawP95 bool
 	for _, f := range rep.Findings {
-		if strings.Contains(f.Message, "5xx 에러율 25%") {
+		if strings.Contains(f.Message, "5xx error rate 25%") {
 			sawError = true
 			if f.Advice == "" {
 				t.Fatal("5xx finding should carry advice")
@@ -105,10 +105,10 @@ func TestAnalyzeColdStartAndDefaultSA(t *testing.T) {
 	rep := Analyze(svc, gcloud.RunMetrics{}, false, 0)
 	var cold, sa bool
 	for _, f := range rep.Findings {
-		if strings.Contains(f.Message, "콜드스타트") {
+		if strings.Contains(f.Message, "cold start") {
 			cold = true
 		}
-		if strings.Contains(f.Message, "기본 서비스계정") {
+		if strings.Contains(f.Message, "default service account") {
 			sa = true
 		}
 	}
@@ -128,17 +128,17 @@ func TestRenderMarkdown(t *testing.T) {
 	md := RenderMarkdown(rep)
 
 	for _, want := range []string{
-		"# gcrun advisor 리포트 — `api`",
-		"| 서비스 | api |",
-		"| 프로젝트 | demo-proj |",
-		"| 리전 | asia-northeast3 |",
-		"| 이미지 | gcr.io/demo/api:v2 |",
-		"## 요약",
-		"- 심각 1 · 경고 1 · 정보 0",
-		"## 진단 결과",
-		"| # | 심각도 | 발견 | 권고 |",
-		"| 1 | 🔴 심각 | 5xx 에러율 100% — 심각 |",
-		"## 다음 단계",
+		"# gcrun advisor report — `api`",
+		"| Service | api |",
+		"| Project | demo-proj |",
+		"| Region | asia-northeast3 |",
+		"| Image | gcr.io/demo/api:v2 |",
+		"## Summary",
+		"- critical 1 · warning 1 · info 0",
+		"## Diagnosis",
+		"| # | Severity | Finding | Recommendation |",
+		"| 1 | 🔴 Critical | 5xx error rate 100% — critical |",
+		"## Next steps",
 		"gcrun advisor (Pro)",
 	} {
 		if !strings.Contains(md, want) {
@@ -151,7 +151,7 @@ func TestRenderMarkdownEscapesTablePipes(t *testing.T) {
 	rep := Report{
 		Service:     "api",
 		GeneratedAt: time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC),
-		Counts:      map[string]int{"심각": 0, "경고": 0, "정보": 1},
+		Counts:      map[string]int{"Critical": 0, "Warning": 0, "Info": 1},
 		Findings:    []Finding{{Severity: SeverityOK, Message: "a|b", Advice: "c|d"}},
 	}
 	md := RenderMarkdown(rep)
@@ -165,7 +165,7 @@ func TestRenderMarkdownEscapesTablePipes(t *testing.T) {
 
 func TestRenderMarkdownNoServiceName(t *testing.T) {
 	md := RenderMarkdown(Report{GeneratedAt: time.Now(), Findings: []Finding{{Message: "x"}}})
-	if !strings.Contains(md, "(서비스 없음)") {
+	if !strings.Contains(md, "(no services)") {
 		t.Fatalf("empty service should render a placeholder:\n%s", md)
 	}
 }
@@ -184,7 +184,7 @@ func TestRenderMarkdownMultiSortsBySeverity(t *testing.T) {
 	}(), healthyMetrics(), true, 60)
 
 	md := RenderMarkdownMulti([]Report{clean, critical})
-	if !strings.Contains(md, "# gcrun advisor 리포트 — 서비스 2개") {
+	if !strings.Contains(md, "# gcrun advisor report — 2 services") {
 		t.Fatalf("missing multi header:\n%s", md)
 	}
 	firstSection := strings.Index(md, "`z-critical`")

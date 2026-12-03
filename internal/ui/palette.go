@@ -17,20 +17,20 @@ type palItem struct {
 }
 
 var paletteCommands = []palItem{
-	{"로그 보기", "cmd", "logs"},
-	{"모니터링", "cmd", "monitor"},
-	{"네트워크 / 연결성", "cmd", "network"},
-	{"bastion 접속", "cmd", "bastion"},
-	{"YAML 보기", "cmd", "yaml"},
-	{"컨텍스트 전환", "cmd", "context"},
+	{"View logs", "cmd", "logs"},
+	{"Monitoring", "cmd", "monitor"},
+	{"Network / connectivity", "cmd", "network"},
+	{"bastion access", "cmd", "bastion"},
+	{"View YAML", "cmd", "yaml"},
+	{"Switch context", "cmd", "context"},
 	{"Cloud Run Jobs", "cmd", "jobs"},
-	{"토폴로지 애니메이션 (터미널)", "cmd", "anim"},
-	{"복사: URL", "cmd", "cp-url"},
-	{"복사: curl (인증 헤더 포함)", "cmd", "cp-curl"},
-	{"복사: 이미지", "cmd", "cp-image"},
-	{"복사: env (KEY=VALUE)", "cmd", "cp-env"},
-	{"새로고침", "cmd", "refresh"},
-	{"종료", "cmd", "quit"},
+	{"Topology animation (terminal)", "cmd", "anim"},
+	{"Copy: URL", "cmd", "cp-url"},
+	{"Copy: curl (with auth header)", "cmd", "cp-curl"},
+	{"Copy: image", "cmd", "cp-image"},
+	{"Copy: env (KEY=VALUE)", "cmd", "cp-env"},
+	{"Refresh", "cmd", "refresh"},
+	{"Quit", "cmd", "quit"},
 }
 
 func (m *Model) openPalette() {
@@ -147,7 +147,7 @@ func (m Model) execPalette(it palItem) (tea.Model, tea.Cmd) {
 		}
 		return m, copyToClipboard(curl, "curl")
 	case "cp-image":
-		return m, copyToClipboard(s.Image(), "이미지")
+		return m, copyToClipboard(s.Image(), "Image")
 	case "cp-env":
 		var b strings.Builder
 		for _, e := range s.Container().Env {
@@ -167,7 +167,7 @@ func (m Model) paletteView() string {
 	w := clampInt(m.width-20, 40, 80)
 
 	var b strings.Builder
-	b.WriteString(helpTitleStyle.Render("명령 팔레트") + "\n")
+	b.WriteString(helpTitleStyle.Render("Command palette") + "\n")
 	b.WriteString(m.paletteInput.View() + "\n\n")
 
 	maxRows := clampInt(m.height-12, 5, 16)
@@ -180,7 +180,7 @@ func (m Model) paletteView() string {
 		end = len(items)
 	}
 	if len(items) == 0 {
-		b.WriteString(subtitleStyle.Render("일치 항목 없음"))
+		b.WriteString(subtitleStyle.Render("No matches"))
 	}
 	for i := start; i < end; i++ {
 		it := items[i]
@@ -197,7 +197,7 @@ func (m Model) paletteView() string {
 		}
 		b.WriteString(line + "\n")
 	}
-	b.WriteString("\n" + subtitleStyle.Render("↑↓ 이동 · Enter 실행 · Esc 닫기 · 서비스명 입력으로 점프"))
+	b.WriteString("\n" + subtitleStyle.Render("↑↓ move · Enter run · Esc close · type a service name to jump"))
 
 	box := helpBoxStyle.Width(w).Render(b.String())
 	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, box)

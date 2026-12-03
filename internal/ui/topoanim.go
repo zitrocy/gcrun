@@ -84,18 +84,18 @@ type anode struct {
 
 var kindColor = map[string]lipgloss.Color{
 	"Cloud SQL": colAccent, "Redis": colRed, "Kafka": colAccent2,
-	"ELK": colYellow, "Internal LB": colCyan, "기타": colDim,
+	"ELK": colYellow, "Internal LB": colCyan, "Other": colDim,
 }
-var kindOrder = []string{"Cloud SQL", "Redis", "Kafka", "ELK", "Internal LB", "기타"}
+var kindOrder = []string{"Cloud SQL", "Redis", "Kafka", "ELK", "Internal LB", "Other"}
 
 func (m Model) renderTopoAnim() string {
 	gw := m.width
 	gh := m.height - 2
 	if gw < 20 || gh < 8 {
-		return "화면이 너무 작습니다"
+		return "Screen is too small"
 	}
 	if !m.topoLoaded || m.topo.Service != m.selected.Metadata.Name {
-		return subtitleStyle.Render(m.spinner.View() + " 토폴로지 수집 중…")
+		return subtitleStyle.Render(m.spinner.View() + " collecting topology…")
 	}
 	t := m.topo
 
@@ -119,10 +119,10 @@ func (m Model) renderTopoAnim() string {
 
 	// nodes
 	nodes := map[string]anode{
-		"ingress": {cx(.05), cy(.28), colFg, "요청", "ingress", false},
+		"ingress": {cx(.05), cy(.28), colFg, "Requests", "ingress", false},
 		"lb":      {cx(.24), cy(.28), colCyan, "LB", orDash(t.LB.LBIP), false},
 		"svc":     {cx(.42), cy(.46), flowColor(m.topoAnimErr), t.Service, fmt.Sprintf("5xx %.0f%%", m.topoAnimErr*100), true},
-		"you":     {cx(.05), cy(.85), colFg, "당신", "laptop", false},
+		"you":     {cx(.05), cy(.85), colFg, "you", "laptop", false},
 	}
 	if len(t.Bastions) > 0 {
 		nodes["bastion"] = anode{cx(.24), cy(.85), colGreen, "bastion", t.Bastions[0].InternalIP, false}

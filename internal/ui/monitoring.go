@@ -155,19 +155,19 @@ func (m *Model) renderMonitoring() {
 	dim := subtitleStyle
 	fgBold := lipgloss.NewStyle().Foreground(colFg).Bold(true)
 
-	win := fmt.Sprintf("최근 %d분", m.monWindow)
+	win := fmt.Sprintf("Last %d min", m.monWindow)
 	if m.monWindow >= 60 {
-		win = fmt.Sprintf("최근 %d시간", m.monWindow/60)
+		win = fmt.Sprintf("Last %d h", m.monWindow/60)
 	}
-	auto := "수동"
+	auto := "Manual"
 	if m.monAuto {
-		auto = "자동 30s"
+		auto = "Auto 30s"
 	}
 	b.WriteString(lipgloss.NewStyle().Foreground(colCyan).Bold(true).Render(m.selected.Metadata.Name) +
-		dim.Render(fmt.Sprintf("   %s · %ds 간격 · 새로고침 %s", win, rm.AlignSec, auto)) + "\n")
+		dim.Render(fmt.Sprintf("   %s · every %ds · refresh %s", win, rm.AlignSec, auto)) + "\n")
 
 	if !m.monLoaded {
-		b.WriteString("\n" + dim.Render("메트릭 불러오는 중…"))
+		b.WriteString("\n" + dim.Render("loading metrics…"))
 		m.monVP.SetContent(b.String())
 		return
 	}
@@ -189,12 +189,12 @@ func (m *Model) renderMonitoring() {
 	msF := func(f float64) string { return fmtLatency(f) }
 	bpsF := func(f float64) string { return humanBps(f) }
 
-	// ===== 자원 (resource) — %성 지표는 게이지 바(abtop 스타일) =====
-	b.WriteString("\n" + helpSectionStyle.Render("▌ 자원") + "\n")
+	// ===== resources — percentage metrics as gauge bars (abtop style) =====
+	b.WriteString("\n" + helpSectionStyle.Render("▌ Resources") + "\n")
 	plain := lipgloss.NewStyle()
 	cpu, mem := gcloud.Last(rm.CPU), gcloud.Last(rm.Mem)
 	row("CPU", gaugeBar(cpu, barW, cpuStyle(cpu)), pctF(cpu), 0, pctF, rm.CPU, plain)
-	row("메모리", gaugeBar(mem, barW, cpuStyle(mem)), pctF(mem), 0, pctF, rm.Mem, plain)
+	row("Memory", gaugeBar(mem, barW, cpuStyle(mem)), pctF(mem), 0, pctF, rm.Mem, plain)
 
 	maxScale := m.selected.MaxScale()
 	active := gcloud.Last(rm.InstActive)
@@ -203,15 +203,15 @@ func (m *Model) renderMonitoring() {
 		instFrac = active / float64(mx)
 	}
 	instNow := fmt.Sprintf("%.0f / %s", active, maxScale)
-	row("인스턴스", gaugeBar(instFrac, barW, lipgloss.NewStyle().Foreground(colAccent2)), instNow, 0,
+	row("Instances", gaugeBar(instFrac, barW, lipgloss.NewStyle().Foreground(colAccent2)), instNow, 0,
 		func(f float64) string { return fmt.Sprintf("%.0f", f) }, rm.InstActive, plain)
 	row("NET↓", sparkline(rm.NetRx, seriesMax(rm.NetRx), barW), humanBps(gcloud.Last(rm.NetRx)), 0, bpsF, rm.NetRx,
 		lipgloss.NewStyle().Foreground(colAccent))
 	row("NET↑", sparkline(rm.NetTx, seriesMax(rm.NetTx), barW), humanBps(gcloud.Last(rm.NetTx)), 0, bpsF, rm.NetTx,
 		lipgloss.NewStyle().Foreground(colCyan))
 
-	// ===== 서비스 (traffic) =====
-	b.WriteString("\n" + helpSectionStyle.Render("▌ 서비스") + "\n")
+	// ===== traffic =====
+	b.WriteString("\n" + helpSectionStyle.Render("▌ Services") + "\n")
 	total := gcloud.SumLast(rm.ReqByClass)
 	var reqShape []float64
 	for _, cls := range []string{"2xx", "3xx", "4xx", "5xx"} {
@@ -223,7 +223,7 @@ func (m *Model) renderMonitoring() {
 	for _, cls := range gcloud.SortedClasses(rm.ReqByClass) {
 		classParts = append(classParts, severityForClass(cls).Render(fmt.Sprintf("%s %.2f", cls, gcloud.Last(rm.ReqByClass[cls]))))
 	}
-	b.WriteString(labelStyle.Render("요청 req/s") +
+	b.WriteString(labelStyle.Render("requests req/s") +
 		lipgloss.NewStyle().Foreground(colGreen).Render(sparkline(reqShape, seriesMax(reqShape), barW)) + "  " +
 		fgBold.Width(12).Render(fmt.Sprintf("%.2f/s", total)) + dim.Render(strings.Join(classParts, " ")) + "\n")
 
@@ -246,15 +246,15 @@ func (m *Model) renderMonitoring() {
 			errRatio[i] = errSeries[i] / tot * 100
 		}
 	}
-	row("에러율 5xx", gaugeBar(errRate/100, barW, errSev(errRate)), errSev(errRate).Render(errPct(errRate)), 0,
+	row("5xx error rate", gaugeBar(errRate/100, barW, errSev(errRate)), errSev(errRate).Render(errPct(errRate)), 0,
 		errPct, errRatio, plain)
 
 	latMax := seriesMax(rm.P50, rm.P95, rm.P99)
-	row("지연 p50", sparkline(rm.P50, latMax, barW), fmtLatency(gcloud.Last(rm.P50)), 0, msF, rm.P50, lipgloss.NewStyle().Foreground(colGreen))
-	row("지연 p95", sparkline(rm.P95, latMax, barW), fmtLatency(gcloud.Last(rm.P95)), 0, msF, rm.P95, lipgloss.NewStyle().Foreground(colYellow))
-	row("지연 p99", sparkline(rm.P99, latMax, barW), fmtLatency(gcloud.Last(rm.P99)), 0, msF, rm.P99, lipgloss.NewStyle().Foreground(colOrange))
+	row("p50 latency", sparkline(rm.P50, latMax, barW), fmtLatency(gcloud.Last(rm.P50)), 0, msF, rm.P50, lipgloss.NewStyle().Foreground(colGreen))
+	row("p95 latency", sparkline(rm.P95, latMax, barW), fmtLatency(gcloud.Last(rm.P95)), 0, msF, rm.P95, lipgloss.NewStyle().Foreground(colYellow))
+	row("p99 latency", sparkline(rm.P99, latMax, barW), fmtLatency(gcloud.Last(rm.P99)), 0, msF, rm.P99, lipgloss.NewStyle().Foreground(colOrange))
 
-	b.WriteString("\n" + dim.Render("W 범위 · a 자동새로고침 · r 갱신 · l 전체 로그 · esc 뒤로"))
+	b.WriteString("\n" + dim.Render("W window · a auto-refresh · r refresh · l full logs · esc back"))
 	m.monVP.SetContent(b.String())
 }
 

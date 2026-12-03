@@ -131,15 +131,15 @@ func (m Model) updateServices(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.renderDashboard()
 		return m, nil
 	case msg.String() == "1" || msg.String() == "alt+1":
-		m.dashFocus = 0 // 리소스(리스트)
+		m.dashFocus = 0 // resources (list)
 		m.renderDashboard()
 		return m, nil
 	case msg.String() == "2" || msg.String() == "alt+2":
-		m.dashFocus = 1 // 모니터
+		m.dashFocus = 1 // monitor
 		m.renderDashboard()
 		return m, nil
 	case msg.String() == "3" || msg.String() == "alt+3":
-		m.dashFocus = 2 // 로그
+		m.dashFocus = 2 // logs
 		m.renderDashboard()
 		return m, nil
 

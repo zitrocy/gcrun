@@ -12,7 +12,7 @@ import (
 	"github.com/zitrocy/gcrun/internal/gcloud"
 )
 
-var ctxModeNames = []string{"프로파일", "프로젝트", "리전", "임퍼스네이트"}
+var ctxModeNames = []string{"Profile", "Project", "Region", "Impersonate"}
 
 type impOpt struct {
 	label string
@@ -22,7 +22,7 @@ type impOpt struct {
 // impersonateOptions builds the selectable rows for the impersonate tab:
 // release + (optional) manual entry from the filter + discovered SAs.
 func (m Model) impersonateOptions() []impOpt {
-	opts := []impOpt{{label: "(해제 — 내 계정으로)", value: ""}}
+	opts := []impOpt{{label: "(clear — to my account)", value: ""}}
 	f := strings.ToLower(m.ctxFilter)
 	if m.ctxFilter != "" {
 		exact := false
@@ -32,7 +32,7 @@ func (m Model) impersonateOptions() []impOpt {
 			}
 		}
 		if !exact {
-			opts = append(opts, impOpt{label: "직접 입력 ↵ : " + m.ctxFilter, value: m.ctxFilter})
+			opts = append(opts, impOpt{label: "type ↵ : " + m.ctxFilter, value: m.ctxFilter})
 		}
 	}
 	for _, sa := range m.serviceAccts {
@@ -71,7 +71,7 @@ func (m Model) regionsInServices() []string {
 		}
 	}
 	sort.Strings(regions)
-	return append([]string{""}, regions...) // "" == 전체
+	return append([]string{""}, regions...) // "" == all
 }
 
 func (m *Model) rebuildContextTable() {
@@ -115,7 +115,7 @@ func (m *Model) rebuildContextTable() {
 		cols = []table.Column{
 			{Title: "", Width: 3},
 			{Title: "REGION", Width: 24},
-			{Title: "서비스 수", Width: 10},
+			{Title: "Service count", Width: 10},
 		}
 		counts := map[string]int{}
 		for _, s := range m.services {
@@ -125,7 +125,7 @@ func (m *Model) rebuildContextTable() {
 			label := r
 			n := counts[r]
 			if r == "" {
-				label = "(전체)"
+				label = "(all)"
 				n = len(m.services)
 			}
 			mark := ""
@@ -181,7 +181,7 @@ func (m Model) contextView() string {
 	}
 	tabbar := strings.Join(tabs, subtitleStyle.Render(" "))
 
-	cur := subtitleStyle.Render("현재: ") +
+	cur := subtitleStyle.Render("Current: ") +
 		lipgloss.NewStyle().Foreground(colCyan).Render(m.configName) + subtitleStyle.Render(" · ") +
 		lipgloss.NewStyle().Foreground(colCyan).Render(m.project)
 	if m.account != "" {
@@ -195,7 +195,7 @@ func (m Model) contextView() string {
 	if (m.ctxMode == 1 || m.ctxMode == 3) && m.ctxFiltering {
 		body = m.ctxInput.View() + "\n" + body
 	}
-	hint := subtitleStyle.Render("Tab 모드전환 · Enter 적용 · / 필터·SA직접입력 · esc 닫기")
+	hint := subtitleStyle.Render("Tab switch mode · Enter apply · / filter / enter SA · esc close")
 	return tabbar + "    " + cur + "\n" + body + "\n" + hint
 }
 
@@ -301,9 +301,9 @@ func (m Model) applyContextSelection() (tea.Model, tea.Cmd) {
 			m.state = viewServices
 			label := m.regionFilter
 			if label == "" {
-				label = "전체 리전"
+				label = "All regions"
 			}
-			m.status = "리전 필터 → " + label
+			m.status = "Region filter → " + label
 			m.savePrefs()
 			return m, clearStatusLater()
 		}
@@ -316,7 +316,7 @@ func (m Model) applyContextSelection() (tea.Model, tea.Cmd) {
 			m.services = nil
 			m.loading = true
 			if opts[cur].value == "" {
-				m.status = "임퍼스네이트 해제 — 내 계정"
+				m.status = "Clear impersonation — my account"
 			} else {
 				m.status = "impersonate → " + opts[cur].value
 			}

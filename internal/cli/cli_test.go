@@ -40,7 +40,7 @@ func TestDispatchUnknownCommand(t *testing.T) {
 	if code != ExitUsage {
 		t.Fatalf("code = %d, want %d", code, ExitUsage)
 	}
-	if !strings.Contains(stderr, "알 수 없는 서브커맨드") || !strings.Contains(stderr, "canary") {
+	if !strings.Contains(stderr, "Unknown subcommand") || !strings.Contains(stderr, "canary") {
 		t.Fatalf("usage not printed: %q", stderr)
 	}
 }
@@ -51,7 +51,7 @@ func TestProCommandsAreNotSubcommands(t *testing.T) {
 	isolateConfig(t)
 	for _, cmd := range []string{"serve", "bridge", "activate", "license"} {
 		code, _, stderr := run(cmd)
-		if code != ExitUsage || !strings.Contains(stderr, "알 수 없는 서브커맨드") {
+		if code != ExitUsage || !strings.Contains(stderr, "Unknown subcommand") {
 			t.Fatalf("%s should be unknown: code=%d stderr=%q", cmd, code, stderr)
 		}
 	}
@@ -63,7 +63,7 @@ func TestDispatchVersionAndHelp(t *testing.T) {
 		t.Fatalf("version output wrong: %q (%d)", stdout, code)
 	}
 	code, stdout, _ = run("help")
-	if code != ExitOK || !strings.Contains(stdout, "사용법") {
+	if code != ExitOK || !strings.Contains(stdout, "Usage") {
 		t.Fatalf("help output wrong: %q", stdout)
 	}
 }
@@ -84,10 +84,10 @@ func TestCLICommandsRunWithoutGcloud(t *testing.T) {
 			t.Fatalf("%v: code = %d, want %d (stderr: %s)", args, code, ExitError, stderr)
 		}
 		combined := stdout + stderr
-		if strings.Contains(combined, "전용") || strings.Contains(combined, "activate") {
+		if strings.Contains(combined, "Dedicated") || strings.Contains(combined, "activate") {
 			t.Fatalf("%v: free command must not mention a license: %q", args, combined)
 		}
-		if !strings.Contains(stderr, "프로젝트") {
+		if !strings.Contains(stderr, "Project") {
 			t.Fatalf("%v: expected the gcloud project error: %q", args, stderr)
 		}
 	}
@@ -106,13 +106,13 @@ func stubGcloud(t *testing.T, script string) {
 
 func TestUsageErrors(t *testing.T) {
 	isolateConfig(t)
-	if code, _, stderr := run("canary"); code != ExitUsage || !strings.Contains(stderr, "서비스 이름") {
+	if code, _, stderr := run("canary"); code != ExitUsage || !strings.Contains(stderr, "Service name") {
 		t.Fatalf("canary without service: code=%d stderr=%q", code, stderr)
 	}
-	if code, _, stderr := run("canary", "-s", "api", "--steps", "10,30"); code != ExitUsage || !strings.Contains(stderr, "마지막 단계") {
+	if code, _, stderr := run("canary", "-s", "api", "--steps", "10,30"); code != ExitUsage || !strings.Contains(stderr, "last step") {
 		t.Fatalf("bad steps: code=%d stderr=%q", code, stderr)
 	}
-	if code, _, stderr := run("advisor"); code != ExitUsage || !strings.Contains(stderr, "서비스를 지정") {
+	if code, _, stderr := run("advisor"); code != ExitUsage || !strings.Contains(stderr, "Specify a service") {
 		t.Fatalf("advisor without target: code=%d stderr=%q", code, stderr)
 	}
 }

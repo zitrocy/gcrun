@@ -56,7 +56,7 @@ func runTUI() {
 		proj = gcloud.ActiveProject(context.Background())
 	}
 	if proj == "" {
-		fmt.Fprintln(os.Stderr, "프로젝트를 찾을 수 없습니다. -p 플래그를 쓰거나 `gcloud config set project`를 실행하세요.")
+		fmt.Fprintln(os.Stderr, "Project not found. Pass -p or run `gcloud config set project`.")
 		os.Exit(1)
 	}
 
@@ -64,7 +64,7 @@ func runTUI() {
 	model := ui.New(cli, proj).WithPrefs(st.Region, st.MonWindow)
 	p := tea.NewProgram(model, tea.WithAltScreen(), tea.WithMouseCellMotion())
 	if _, err := p.Run(); err != nil {
-		fmt.Fprintln(os.Stderr, "오류:", err)
+		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
 }

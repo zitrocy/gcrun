@@ -35,21 +35,21 @@ func cmdAdvisor(version string, args []string, stdout, stderr io.Writer) int {
 		format      string
 		outPath     string
 	)
-	fs.Var(&names, "s", "서비스 이름 (여러 번 지정 가능)")
-	fs.Var(&names, "service", "서비스 이름 (여러 번 지정 가능)")
-	fs.BoolVar(&all, "all", false, "프로젝트의 모든 서비스 진단")
-	fs.StringVar(&region, "region", "", "리전 필터")
-	fs.StringVar(&project, "p", "", "GCP 프로젝트 ID")
-	fs.StringVar(&project, "project", "", "GCP 프로젝트 ID")
-	fs.StringVar(&impersonate, "impersonate", "", "서비스 계정 임퍼소네이트")
-	fs.IntVar(&window, "window", 60, "메트릭 창(분)")
-	fs.StringVar(&format, "export", "md", "출력 형식: md | json")
-	fs.StringVar(&outPath, "o", "", "저장할 파일 경로 (기본: 표준 출력)")
-	fs.StringVar(&outPath, "out", "", "저장할 파일 경로 (기본: 표준 출력)")
+	fs.Var(&names, "s", "Service name (repeatable)")
+	fs.Var(&names, "service", "Service name (repeatable)")
+	fs.BoolVar(&all, "all", false, "Diagnose every service in the project")
+	fs.StringVar(&region, "region", "", "Region filter")
+	fs.StringVar(&project, "p", "", "GCP project ID")
+	fs.StringVar(&project, "project", "", "GCP project ID")
+	fs.StringVar(&impersonate, "impersonate", "", "Impersonate a service account")
+	fs.IntVar(&window, "window", 60, "Metrics window (min)")
+	fs.StringVar(&format, "export", "md", "Output format: md | json")
+	fs.StringVar(&outPath, "o", "", "File path to save to (default: stdout)")
+	fs.StringVar(&outPath, "out", "", "File path to save to (default: stdout)")
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, `사용법: gcrun advisor [-s <service>]... [--all] [flags]
+		fmt.Fprintln(stderr, `Usage: gcrun advisor [-s <service>]... [--all] [flags]
 
-  TUI의 advisor 진단을 Markdown/JSON 리포트로 내보냅니다.
+  Exports the TUI's advisor diagnosis as a Markdown/JSON report.
 
   gcrun advisor -s api --export md -o report.md
   gcrun advisor --all --export md
@@ -60,12 +60,12 @@ func cmdAdvisor(version string, args []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	if len(names) == 0 && !all {
-		fmt.Fprintln(stderr, "서비스를 지정하세요: gcrun advisor -s <service> 또는 --all")
+		fmt.Fprintln(stderr, "Specify a service: gcrun advisor -s <service> or --all")
 		return ExitUsage
 	}
 	format = strings.ToLower(format)
 	if format != "md" && format != "markdown" && format != "json" {
-		fmt.Fprintf(stderr, "지원하지 않는 형식: %s (md | json)\n", format)
+		fmt.Fprintf(stderr, "Unsupported format: %s (md | json)\n", format)
 		return ExitUsage
 	}
 	if window <= 0 {
@@ -74,7 +74,7 @@ func cmdAdvisor(version string, args []string, stdout, stderr io.Writer) int {
 
 	proj := resolveProject(project)
 	if proj == "" {
-		fmt.Fprintln(stderr, "프로젝트를 찾을 수 없습니다. -p 플래그를 쓰거나 `gcloud config set project`를 실행하세요.")
+		fmt.Fprintln(stderr, "Project not found. Pass -p or run `gcloud config set project`.")
 		return ExitError
 	}
 	if impersonate == "" {
@@ -89,12 +89,12 @@ func cmdAdvisor(version string, args []string, stdout, stderr io.Writer) int {
 
 	svcs, err := cli.ListServices(ctx)
 	if err != nil {
-		fmt.Fprintf(stderr, "✗ 서비스 목록 조회 실패: %v\n", err)
+		fmt.Fprintf(stderr, "✗ Failed to list services: %v\n", err)
 		return ExitError
 	}
 	targets, missing := selectServices(svcs, names, all, region)
 	if len(missing) > 0 {
-		fmt.Fprintf(stderr, "✗ 서비스를 찾을 수 없습니다: %s\n", strings.Join(missing, ", "))
+		fmt.Fprintf(stderr, "✗ Service not found: %s\n", strings.Join(missing, ", "))
 	}
 	if len(targets) == 0 {
 		return ExitError
@@ -109,7 +109,7 @@ func cmdAdvisor(version string, args []string, stdout, stderr io.Writer) int {
 		run, err := cli.FetchRunMetrics(ctx, svc, window, align)
 		haveMetrics := err == nil
 		if err != nil {
-			fmt.Fprintf(stderr, "⚠ %s 메트릭 없이 설정만 점검합니다: %v\n", svc.Metadata.Name, err)
+			fmt.Fprintf(stderr, "⚠ Checking config only, without %s metrics: %v\n", svc.Metadata.Name, err)
 			run = gcloud.RunMetrics{WindowMin: window, AlignSec: align}
 		}
 		rep := advisor.Analyze(svc, run, haveMetrics, window)
@@ -123,7 +123,7 @@ func cmdAdvisor(version string, args []string, stdout, stderr io.Writer) int {
 	if format == "json" {
 		payload, err = advisor.RenderJSON(reports)
 		if err != nil {
-			fmt.Fprintf(stderr, "✗ 리포트 생성 실패: %v\n", err)
+			fmt.Fprintf(stderr, "✗ Failed to generate report: %v\n", err)
 			return ExitError
 		}
 	} else {
@@ -132,22 +132,22 @@ func cmdAdvisor(version string, args []string, stdout, stderr io.Writer) int {
 
 	if outPath == "" {
 		if _, err := stdout.Write(payload); err != nil {
-			fmt.Fprintf(stderr, "✗ 출력 실패: %v\n", err)
+			fmt.Fprintf(stderr, "✗ Print failed: %v\n", err)
 			return ExitError
 		}
 		return ExitOK
 	}
 	if dir := filepath.Dir(outPath); dir != "" && dir != "." {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
-			fmt.Fprintf(stderr, "✗ 디렉터리 생성 실패: %v\n", err)
+			fmt.Fprintf(stderr, "✗ Failed to create directory: %v\n", err)
 			return ExitError
 		}
 	}
 	if err := os.WriteFile(outPath, payload, 0o644); err != nil {
-		fmt.Fprintf(stderr, "✗ 파일 저장 실패: %v\n", err)
+		fmt.Fprintf(stderr, "✗ Failed to save file: %v\n", err)
 		return ExitError
 	}
-	fmt.Fprintf(stderr, "✔ 리포트 저장: %s (%d개 서비스, %s)\n", outPath, len(reports), strings.ToUpper(format))
+	fmt.Fprintf(stderr, "✔ Report saved: %s (%d services, %s)\n", outPath, len(reports), strings.ToUpper(format))
 	return ExitOK
 }
 

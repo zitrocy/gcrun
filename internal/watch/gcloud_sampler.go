@@ -19,7 +19,7 @@ type GCloudSampler struct {
 
 func (s GCloudSampler) Sample(ctx context.Context, name, region string) (Sample, error) {
 	if name == "" {
-		return Sample{}, fmt.Errorf("서비스 이름이 필요합니다")
+		return Sample{}, fmt.Errorf("Service name required")
 	}
 	svcs, err := s.Client.ListServices(ctx)
 	if err != nil {
@@ -35,9 +35,9 @@ func (s GCloudSampler) Sample(ctx context.Context, name, region string) (Sample,
 	}
 	if !found {
 		if region != "" {
-			return Sample{}, fmt.Errorf("서비스를 찾을 수 없습니다: %s (region=%s)", name, region)
+			return Sample{}, fmt.Errorf("Service not found: %s (region=%s)", name, region)
 		}
-		return Sample{}, fmt.Errorf("서비스를 찾을 수 없습니다: %s", name)
+		return Sample{}, fmt.Errorf("Service not found: %s", name)
 	}
 
 	window := s.WindowMin
