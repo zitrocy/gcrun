@@ -1027,6 +1027,7 @@ func (m *Model) resize() {
 	m.dashLogTop = 1 + topH + monH // + monitoring section
 	m.table.SetHeight(bodyH - 3)   // box border(2) + title(1)
 	m.table.SetWidth(leftW - 2)
+	m.table.SetColumns(serviceColumns(leftW - 2))
 	if rightW > 4 {
 		m.dmonVP.Width = rightW - 2
 		m.dmonVP.Height = monH - 3

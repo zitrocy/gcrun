@@ -32,14 +32,57 @@ func imageTag(image string) string {
 	return image
 }
 
+// serviceColumns sizes the services table to the width it is actually given.
+//
+// bubbles/table pads every cell with one space on each side, so the columns
+// must fit in width-2*len(cols). With fixed widths the header overflowed its
+// pane and wrapped ("TRAFFIC" and the rule below it dropped onto their own
+// lines) at every terminal size, because the pane is a fraction of the
+// terminal while the columns were constant. NAME gives up width first (it is
+// the roomiest relative to its content); REGION gives up last, since
+// "asia-northeast3" needs all 15 characters to stay readable.
+func serviceColumns(width int) []table.Column {
+	const pad = 2 // lipgloss Padding(0, 1) on each cell
+	avail := width - pad*4
+	if avail < 8 {
+		avail = 8
+	}
+	type col struct{ want, min int }
+	name := col{24, 10}
+	region := col{16, 6}
+	ready := col{12, 7}
+	traffic := col{8, 7} // never below its own title
+	for _, c := range []*col{&name, &traffic, &ready, &region} {
+		for name.want+region.want+ready.want+traffic.want > avail && c.want > c.min {
+			c.want--
+		}
+	}
+	if slack := avail - (name.want + region.want + ready.want + traffic.want); slack > 0 {
+		if back := 16 - region.want; back > 0 {
+			if back > slack {
+				back = slack
+			}
+			region.want += back
+			slack -= back
+		}
+		name.want += slack
+	}
+	return []table.Column{
+		{Title: "NAME", Width: name.want},
+		{Title: "REGION", Width: region.want},
+		{Title: "READY", Width: ready.want},
+		{Title: "TRAFFIC", Width: traffic.want},
+	}
+}
+
 func (m *Model) rebuildServiceTable() {
 	// NAME ~ TRAFFIC only — resources/tag/scale live in the right panes.
-	cols := []table.Column{
-		{Title: "NAME", Width: 24},
-		{Title: "REGION", Width: 16},
-		{Title: "READY", Width: 12},
-		{Title: "TRAFFIC", Width: 8},
+	// resize() re-fits these to the real pane width right after this.
+	w := m.leftW - 2
+	if w <= 0 {
+		w = 64
 	}
+	cols := serviceColumns(w)
 
 	var rows []table.Row
 	for _, s := range m.filteredServices() {
