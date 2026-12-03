@@ -103,7 +103,7 @@ var helpGroups = []helpGroup{
 		{"n", "Open the network topology + connectivity screen"},
 		{"a", "Animated topology — request dots flowing (red=5xx). Right inside gcrun"},
 		{"↑↓ / 1-9", "Reach backends (DB/Redis/Kafka/ELK) through a bastion — a shell preloaded with suggested client commands"},
-		{"(auto)", "DNS/TCP/HTTP checks to run.app from your laptop — being blocked is normal for internal ingress"},
+		{"(auto)", "DNS/TCP/HTTP checks to run.app from your laptop — being blocked is normal for internal-ingress services"},
 		{"t", "Actually reach the internal LB and backends through a bastion (one IAP SSH, batched)"},
 		{"r", "Refresh topology"},
 		{"Esc", "Previous screen"},
