@@ -10,7 +10,7 @@ import (
 // terminals without 24-bit color.
 var (
 	colBase    = lipgloss.Color("#1a1b26") // deep background / ink-on-light text
-	colSurface = lipgloss.Color("#24283b") // header/footer bar surface
+	colSurface = lipgloss.Color("#24283b") //nolint:unused // header/footer bar surface, kept with the palette
 	colFg      = lipgloss.Color("#c0caf5") // primary text
 	colDim     = lipgloss.Color("#7982a9") // secondary text
 	colDimmer  = lipgloss.Color("#3b4261") // faint / track
@@ -67,6 +67,8 @@ var (
 )
 
 // severityStyle colors a log message by its severity.
+//
+//nolint:unused // full-line coloring; log rows currently use sevPill instead
 func severityStyle(sev string) lipgloss.Style {
 	switch sev {
 	case "ERROR", "CRITICAL", "ALERT", "EMERGENCY":

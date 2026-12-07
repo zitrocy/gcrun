@@ -175,7 +175,7 @@ func (m Model) renderTopoAnim() string {
 		err := dx + dy
 		i := 0
 		for {
-			if i%step == 0 && !(x0 == a.x && y0 == a.y) && !(x0 == b.x && y0 == b.y) {
+			if i%step == 0 && (x0 != a.x || y0 != a.y) && (x0 != b.x || y0 != b.y) {
 				plot(x0, y0, ch, c)
 			}
 			if x0 == x1 && y0 == y1 {

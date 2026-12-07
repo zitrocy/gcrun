@@ -17,12 +17,12 @@ import (
 func TestMain(m *testing.M) {
 	dir, err := os.MkdirTemp("", "gcrun-test-home")
 	if err == nil {
-		os.Setenv("HOME", dir)
-		os.Setenv("XDG_CONFIG_HOME", dir)
+		_ = os.Setenv("HOME", dir)
+		_ = os.Setenv("XDG_CONFIG_HOME", dir)
 	}
 	code := m.Run()
 	if dir != "" {
-		os.RemoveAll(dir)
+		_ = os.RemoveAll(dir)
 	}
 	os.Exit(code)
 }

@@ -185,8 +185,8 @@ func Run(ctx context.Context, ctrl Controller, prober Prober, opt Options) (Resu
 	fmt.Fprintf(opt.Out, "  step         %s  (interval %s)\n", joinSteps(opt.Steps), opt.Interval)
 	fmt.Fprintf(opt.Out, "  threshold    %s\n", thresholdText(opt))
 	if opt.DryRun {
-		fmt.Fprintln(opt.Out, "  [dry-run] no traffic is actually changed.")
-		fmt.Fprintln(opt.Out)
+		_, _ = fmt.Fprintln(opt.Out, "  [dry-run] no traffic is actually changed.")
+		_, _ = fmt.Fprintln(opt.Out)
 		for i, pct := range opt.Steps {
 			split := splitFor(target, stable, pct)
 			fmt.Fprintf(opt.Out, "[%d/%d] %3d%%  %s\n", i+1, len(opt.Steps), pct, gcloud.SplitString(split))
@@ -260,7 +260,7 @@ func Run(ctx context.Context, ctrl Controller, prober Prober, opt Options) (Resu
 			fmt.Fprintf(opt.Out, "      … %s\n", step.Note)
 		} else {
 			step.Verdict = "ok"
-			fmt.Fprintln(opt.Out, "      ✓ OK")
+			_, _ = fmt.Fprintln(opt.Out, "      ✓ OK")
 		}
 		res.Steps = append(res.Steps, step)
 	}

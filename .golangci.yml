@@ -1,0 +1,13 @@
+version: "2"
+
+# Standard linters, with two exclusions that match how this CLI is written:
+# fmt.Fprint* to stdout/stderr is best-effort user output, and error strings
+# stay sentence case because they are shown as-is in the terminal.
+linters:
+  default: standard
+  exclusions:
+    rules:
+      - linters: [errcheck]
+        source: 'fmt\.Fprint'
+      - linters: [staticcheck]
+        text: 'ST1005:'

@@ -325,7 +325,7 @@ func TestFailedDeliveryRetriesNextTick(t *testing.T) {
 func TestWebhookErrorStatus(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusForbidden)
-		io.WriteString(w, "invalid_token")
+		_, _ = io.WriteString(w, "invalid_token")
 	}))
 	defer srv.Close()
 	n := &Slack{URL: srv.URL}

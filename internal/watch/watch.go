@@ -232,7 +232,7 @@ func (w *Watcher) CheckOnce(ctx context.Context) ([]Alert, error) {
 			continue // still cooling down
 		}
 		if err := w.deliver(ctx, a); err != nil {
-			fmt.Fprintf(w.out(), "  ! alert send failed (%s): %v\n", a.Rule, err)
+			_, _ = fmt.Fprintf(w.out(), "  ! alert send failed (%s): %v\n", a.Rule, err)
 			continue // do not start the cooldown; retry next tick
 		}
 		w.lastSent[key] = w.now()
@@ -242,7 +242,7 @@ func (w *Watcher) CheckOnce(ctx context.Context) ([]Alert, error) {
 }
 
 func (w *Watcher) deliver(ctx context.Context, a Alert) error {
-	fmt.Fprintf(w.out(), "  ! %s\n", a.Title())
+	_, _ = fmt.Fprintf(w.out(), "  ! %s\n", a.Title())
 	var firstErr error
 	for _, n := range w.Notifiers {
 		if err := n.Notify(ctx, a); err != nil && firstErr == nil {
@@ -279,7 +279,7 @@ func (w *Watcher) Run(ctx context.Context, interval time.Duration, once bool) er
 		_, err := w.CheckOnce(ctx)
 		return err
 	}
-	fmt.Fprintf(w.out(), "▶ watch: %s  (interval %s, cooldown %s)\n", w.Service, interval, w.cooldownValue())
+	_, _ = fmt.Fprintf(w.out(), "▶ watch: %s  (interval %s, cooldown %s)\n", w.Service, interval, w.cooldownValue())
 	t := time.NewTicker(interval)
 	defer t.Stop()
 	if _, err := w.CheckOnce(ctx); err != nil {

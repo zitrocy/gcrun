@@ -119,7 +119,7 @@ func postWebhook(ctx context.Context, c *http.Client, endpoint string, payload a
 	if err != nil {
 		return fmt.Errorf("%s: %w", MaskURL(endpoint), err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
 		return fmt.Errorf("%s: HTTP %d %s", MaskURL(endpoint), resp.StatusCode, strings.TrimSpace(string(body)))
