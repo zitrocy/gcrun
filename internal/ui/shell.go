@@ -42,14 +42,8 @@ func ttyExec(c *exec.Cmd, doneText string) tea.Cmd {
 // startProxy runs `gcloud run services proxy`, exposing the service on
 // localhost with the caller's credentials. Ctrl+C returns to the TUI.
 func (m Model) startProxy(svc gcloud.Service) tea.Cmd {
-	args := []string{"run", "services", "proxy", svc.Metadata.Name, "--region", svc.Region()}
-	if m.project != "" {
-		args = append(args, "--project", m.project)
-	}
-	if m.cli.Impersonate != "" {
-		args = append(args, "--impersonate-service-account", m.cli.Impersonate)
-	}
-	c := exec.Command("gcloud", args...)
+	// Argv, not a shell string: a service name cannot inject a command.
+	c := exec.Command("gcloud", m.cli.ProxyArgs(svc.Metadata.Name, svc.Region())...)
 	return ttyExec(c, "proxy ended — "+svc.Metadata.Name)
 }
 
@@ -96,14 +90,9 @@ func (m Model) startShell(svc gcloud.Service) tea.Cmd {
 // only reachable from inside the VPC — this is the realistic way in.
 // The selected service's URL is shown so you can curl it once inside.
 func (m Model) startBastionSSH(inst gcloud.Instance, svc gcloud.Service) tea.Cmd {
-	inner := fmt.Sprintf("gcloud compute ssh %s --zone %s --tunnel-through-iap",
-		inst.Name, inst.Zone)
-	if m.project != "" {
-		inner += " --project " + m.project
-	}
-	if m.cli.Impersonate != "" {
-		inner += " --impersonate-service-account " + m.cli.Impersonate
-	}
+	// Shell-quoted argv. The banner is printed from the environment; the ssh
+	// command is not string-concatenated from the instance name.
+	inner := gcloud.FormatCommand(append([]string{"gcloud"}, m.cli.IAPSSHArgs(inst.Name, inst.Zone)...)...)
 
 	// Build the "how to hit the service from inside" section. When we resolved
 	// the internal LB route, give the exact Host-header curl; otherwise fall
@@ -171,21 +160,8 @@ func (m Model) startImageShellOnBastion(inst gcloud.Instance, svc gcloud.Service
 		host = image[:i] // e.g. asia-northeast3-docker.pkg.dev
 	}
 	// remote one-liner: auth docker to AR, then run the image with a shell.
-	remote := fmt.Sprintf(
-		"gcloud auth configure-docker %s -q >/dev/null 2>&1; "+
-			"echo '== enter a container from the %s image (not a live instance) =='; "+
-			"docker run --rm -it --entrypoint sh %s "+
-			"|| echo '[failed: no docker on bastion / image has no sh / no AR pull permission]'",
-		host, svc.Metadata.Name, image)
-
-	args := []string{"compute", "ssh", inst.Name, "--zone", inst.Zone, "--tunnel-through-iap"}
-	if m.project != "" {
-		args = append(args, "--project", m.project)
-	}
-	if m.cli.Impersonate != "" {
-		args = append(args, "--impersonate-service-account", m.cli.Impersonate)
-	}
-	args = append(args, "--command", remote, "--", "-t") // -t forces a remote TTY for docker -it
+	remote := gcloud.ImageShellRemoteCommand(host, image, svc.Metadata.Name)
+	args := m.cli.IAPSSHArgs(inst.Name, inst.Zone, "--command", remote, "--", "-t") // -t forces a remote TTY for docker -it
 	c := exec.Command("gcloud", args...)
 	return ttyExec(c, "image shell ended — "+inst.Name)
 }
@@ -225,13 +201,7 @@ func (m Model) startBackendShell(inst gcloud.Instance, ep gcloud.Endpoint) tea.C
 └─
 `, ep.Kind, inst.Name, ep.Kind, ep.IP, ep.Port, cmd)
 
-	inner := fmt.Sprintf("gcloud compute ssh %s --zone %s --tunnel-through-iap", inst.Name, inst.Zone)
-	if m.project != "" {
-		inner += " --project " + m.project
-	}
-	if m.cli.Impersonate != "" {
-		inner += " --impersonate-service-account " + m.cli.Impersonate
-	}
+	inner := gcloud.FormatCommand(append([]string{"gcloud"}, m.cli.IAPSSHArgs(inst.Name, inst.Zone)...)...)
 	script := fmt.Sprintf(`printf '%%s\n' "$GCRUN_BANNER"; exec %s`, inner)
 	c := exec.Command(sh, "-c", script)
 	c.Env = append(os.Environ(), "GCRUN_BANNER="+banner)

@@ -1,11 +1,9 @@
 package gcloud
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"os/exec"
 	"sort"
 	"strings"
 )
@@ -13,18 +11,15 @@ import (
 // runGlobal runs a gcloud command WITHOUT a --project flag. Used for config /
 // account / project-listing commands that are global to the gcloud install.
 func runGlobal(ctx context.Context, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, "gcloud", args...)
-	var out, errb bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &errb
-	if err := cmd.Run(); err != nil {
-		msg := strings.TrimSpace(errb.String())
+	out, errb, err := execCommand(ctx, "gcloud", args...)
+	if err != nil {
+		msg := strings.TrimSpace(string(errb))
 		if msg == "" {
 			msg = err.Error()
 		}
-		return out.Bytes(), fmt.Errorf("gcloud %s: %s", strings.Join(args, " "), msg)
+		return out, fmt.Errorf("gcloud %s: %s", strings.Join(args, " "), msg)
 	}
-	return out.Bytes(), nil
+	return out, nil
 }
 
 func trim(b []byte) string { return strings.TrimSpace(string(b)) }

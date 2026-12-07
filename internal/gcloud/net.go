@@ -227,7 +227,7 @@ func (c Client) LaptopProbes(ctx context.Context, svc Service) []ConnResult {
 	d := net.Dialer{Timeout: 4 * time.Second}
 	start := time.Now()
 	if conn, err := d.DialContext(ctx, "tcp", host+":443"); err == nil {
-		conn.Close()
+		_ = conn.Close()
 		res = append(res, ConnResult{"TCP " + host + ":443", "laptop", true, dur(start)})
 	} else {
 		res = append(res, ConnResult{"TCP " + host + ":443", "laptop", false, "Unreachable"})
@@ -237,7 +237,7 @@ func (c Client) LaptopProbes(ctx context.Context, svc Service) []ConnResult {
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, svc.Status.URL, nil)
 	client := &http.Client{Timeout: 6 * time.Second}
 	if resp, err := client.Do(req); err == nil {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		detail := fmt.Sprintf("HTTP %d", resp.StatusCode)
 		if svc.InternalOnly() && resp.StatusCode != 200 {
 			detail += " (internal — external block is normal)"
@@ -251,40 +251,53 @@ func (c Client) LaptopProbes(ctx context.Context, svc Service) []ConnResult {
 
 // BastionProbes runs reachability checks from inside the VPC by executing a
 // single script over IAP SSH on the bastion.
-func (c Client) BastionProbes(ctx context.Context, bastion Instance, t Topology) ([]ConnResult, error) {
-	type target struct {
-		label, ip string
-		port      int
+type probeTarget struct {
+	label, ip string
+	port      int
+}
+
+// bastionProbeScript is the remote bash run over IAP SSH. Every IP, port and
+// label is a single-quoted shell word so a hostile name cannot close the
+// quote and run another command on the bastion.
+func bastionProbeScript(targets []probeTarget, lb InternalRoute) string {
+	var sb strings.Builder
+	for _, tg := range targets {
+		// /dev/tcp avoids depending on nc being installed.
+		_, _ = fmt.Fprintf(&sb, "timeout 3 bash -c %s >/dev/null 2>&1 && echo %s || echo %s\n",
+			shellQuote(fmt.Sprintf(">/dev/tcp/%s/%d", tg.ip, tg.port)),
+			shellQuote("OK|"+tg.label),
+			shellQuote("FAIL|"+tg.label))
 	}
-	var targets []target
+	if lb.LBIP != "" && lb.Host != "" {
+		// $code must still expand; the host stays inside the single-quoted prefix.
+		_, _ = fmt.Fprintf(&sb,
+			"code=$(curl -sk -o /dev/null -m 6 -w '%%{http_code}' --url %s -H %s); echo %s\"$code\"\n",
+			shellQuote("https://"+lb.LBIP+"/"),
+			shellQuote("Host: "+lb.Host),
+			shellQuote("HTTP|LB→"+lb.Host+"|"))
+	}
+	return sb.String()
+}
+
+func (c Client) BastionProbes(ctx context.Context, bastion Instance, t Topology) ([]ConnResult, error) {
+	var targets []probeTarget
 	if t.LB.LBIP != "" {
-		targets = append(targets, target{"Internal LB " + t.LB.LBIP, t.LB.LBIP, 443})
+		targets = append(targets, probeTarget{"Internal LB " + t.LB.LBIP, t.LB.LBIP, 443})
 	}
 	for _, e := range t.Endpoints {
 		if e.Port == 0 || e.IP == "" {
 			continue
 		}
-		targets = append(targets, target{fmt.Sprintf("%s %s:%d", e.Kind, e.IP, e.Port), e.IP, e.Port})
+		targets = append(targets, probeTarget{fmt.Sprintf("%s %s:%d", e.Kind, e.IP, e.Port), e.IP, e.Port})
 	}
 
-	var sb strings.Builder
-	for _, tg := range targets {
-		// /dev/tcp avoids depending on nc being installed.
-		sb.WriteString(fmt.Sprintf(
-			"timeout 3 bash -c '>/dev/tcp/%s/%d' 2>/dev/null && echo 'OK|%s' || echo 'FAIL|%s'\n",
-			tg.ip, tg.port, tg.label, tg.label))
-	}
-	// HTTP status via the LB host header, if known.
-	if t.LB.LBIP != "" && t.LB.Host != "" {
-		sb.WriteString(fmt.Sprintf(
-			"code=$(curl -sk -o /dev/null -m 6 -w '%%{http_code}' https://%s/ -H 'Host: %s'); echo \"HTTP|LB→%s|$code\"\n",
-			t.LB.LBIP, t.LB.Host, t.LB.Host))
-	}
+	script := bastionProbeScript(targets, t.LB)
 
-	// --command is forwarded to the remote shell verbatim (Go passes it as a
-	// single argv, so no local shell escaping is needed).
+	// --command is one argv element. The script itself single-quotes every
+	// interpolated IP, port and label so the remote shell cannot treat them
+	// as extra commands.
 	out, err := c.run(ctx, "compute", "ssh", bastion.Name, "--zone", bastion.Zone,
-		"--tunnel-through-iap", "--command", sb.String())
+		"--tunnel-through-iap", "--command", script)
 	if err != nil {
 		return nil, err
 	}

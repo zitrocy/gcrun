@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os/exec"
 	"sort"
 	"strconv"
@@ -21,29 +22,39 @@ type Client struct {
 	// Impersonate, when set, runs every command as this service account
 	// (--impersonate-service-account). Empty = no impersonation.
 	Impersonate string
+	// httpClient, when set, is used for Cloud Monitoring HTTP calls.
+	// Nil uses http.DefaultClient. Tests inject a server-backed client so
+	// metrics code never reaches Google.
+	httpClient *http.Client
+}
+
+// execCommand runs name with args and returns stdout, stderr, and the process
+// error. Tests replace it; production uses defaultExecCommand. Arguments are
+// always a discrete argv — never joined into a shell command.
+var execCommand = defaultExecCommand
+
+func defaultExecCommand(ctx context.Context, name string, args ...string) (stdout, stderr []byte, err error) {
+	cmd := exec.CommandContext(ctx, name, args...)
+	var out, errb bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = &errb
+	err = cmd.Run()
+	return out.Bytes(), errb.Bytes(), err
 }
 
 // run executes gcloud with the given args (project flag auto-appended) and
 // returns stdout. On failure it returns stderr wrapped in the error.
 func (c Client) run(ctx context.Context, args ...string) ([]byte, error) {
-	if c.Project != "" {
-		args = append(args, "--project", c.Project)
-	}
-	if c.Impersonate != "" {
-		args = append(args, "--impersonate-service-account", c.Impersonate)
-	}
-	cmd := exec.CommandContext(ctx, "gcloud", args...)
-	var out, errb bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &errb
-	if err := cmd.Run(); err != nil {
-		msg := strings.TrimSpace(errb.String())
+	args = c.withGlobalFlags(args...)
+	out, errb, err := execCommand(ctx, "gcloud", args...)
+	if err != nil {
+		msg := strings.TrimSpace(string(errb))
 		if msg == "" {
 			msg = err.Error()
 		}
-		return out.Bytes(), fmt.Errorf("gcloud %s: %s", strings.Join(args, " "), msg)
+		return out, fmt.Errorf("gcloud %s: %s", strings.Join(args, " "), msg)
 	}
-	return out.Bytes(), nil
+	return out, nil
 }
 
 // ---------------------------------------------------------------------------
@@ -490,7 +501,7 @@ func basename(s string) string {
 
 // ActiveProject returns the project id from gcloud config (used when no -p flag).
 func ActiveProject(ctx context.Context) string {
-	out, err := exec.CommandContext(ctx, "gcloud", "config", "get-value", "project").Output()
+	out, _, err := execCommand(ctx, "gcloud", "config", "get-value", "project")
 	if err != nil {
 		return ""
 	}

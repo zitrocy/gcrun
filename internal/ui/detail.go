@@ -86,7 +86,7 @@ func (m *Model) renderDetail() {
 			tag = "  #" + t.Tag
 		}
 		bar := trafficBar(t.Percent, 20)
-		b.WriteString(fmt.Sprintf("  %s %3d%%  %s%s\n", bar, t.Percent, name, tag))
+		_, _ = fmt.Fprintf(&b, "  %s %3d%%  %s%s\n", bar, t.Percent, name, tag)
 	}
 
 	m.detailVP.SetContent(b.String())
@@ -141,7 +141,8 @@ func (m Model) updateDetail(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case key.Matches(msg, m.keys.ToLatest):
 		svc := m.selected
 		m.dlg = &dialog{
-			prompt: fmt.Sprintf("Send %s's traffic to 100%% latest revision?", svc.Metadata.Name),
+			prompt: "Running:\n\n" + m.cli.MigrateTrafficLatestPreview(svc.Metadata.Name, svc.Region()) +
+				fmt.Sprintf("\n\nSend %s's traffic to 100%% latest revision?", svc.Metadata.Name),
 			onYes: func() tea.Msg {
 				ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 				defer cancel()

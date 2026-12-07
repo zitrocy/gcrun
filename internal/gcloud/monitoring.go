@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"os/exec"
 	"sort"
 	"strconv"
 	"strings"
@@ -23,11 +22,18 @@ func (c Client) accessToken(ctx context.Context) (string, error) {
 	if c.Impersonate != "" {
 		args = append(args, "--impersonate-service-account", c.Impersonate)
 	}
-	out, err := exec.CommandContext(ctx, "gcloud", args...).Output()
+	out, _, err := execCommand(ctx, "gcloud", args...)
 	if err != nil {
 		return "", fmt.Errorf("access token: %w", err)
 	}
 	return strings.TrimSpace(string(out)), nil
+}
+
+func (c Client) monitoringHTTP() *http.Client {
+	if c.httpClient != nil {
+		return c.httpClient
+	}
+	return http.DefaultClient
 }
 
 // Series is one labelled metric line over time (chronological).
@@ -78,11 +84,11 @@ func (c Client) queryTimeSeries(ctx context.Context, token, filter, aligner, red
 
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := c.monitoringHTTP().Do(req)
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var tr tsResponse
 	if err := json.NewDecoder(resp.Body).Decode(&tr); err != nil {

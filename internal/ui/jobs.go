@@ -118,7 +118,8 @@ func (m Model) updateJobs(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		job := m.jobs[cur]
 		m.dlg = &dialog{
-			prompt: fmt.Sprintf("Run job %s now?", job.Metadata.Name),
+			prompt: "Running:\n\n" + m.cli.ExecuteJobPreview(job.Metadata.Name, job.Region()) +
+				fmt.Sprintf("\n\nRun job %s now?", job.Metadata.Name),
 			onYes: func() tea.Msg {
 				ctx, cancel := ctxTimeout()
 				defer cancel()

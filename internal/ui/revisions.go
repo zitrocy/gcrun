@@ -73,7 +73,8 @@ func (m Model) updateRevisions(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		rev := m.revisions[cur]
 		svc := m.selected
 		m.dlg = &dialog{
-			prompt: fmt.Sprintf("Rollback: send %s traffic 100%%\nto %s?", svc.Metadata.Name, rev.Name),
+			prompt: "Running:\n\n" + m.cli.MigrateTrafficPreview(svc.Metadata.Name, svc.Region(), rev.Name) +
+				fmt.Sprintf("\n\nRollback: send %s traffic 100%% to %s?", svc.Metadata.Name, rev.Name),
 			onYes: func() tea.Msg {
 				ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 				defer cancel()
