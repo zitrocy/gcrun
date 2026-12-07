@@ -24,7 +24,7 @@ GCP 콘솔 옆에 붙는 Chrome 사이드패널은 **별도 애드온(`gcrun Pro
 
 ## 요구 사항
 
-- Go 1.26+ (소스에서 빌드할 때만)
+- Go 1.26.11+ (소스에서 빌드할 때만)
 - Google Cloud CLI(`gcloud`) — Cloud Run 조회 권한이 있는 계정으로 로그인
 - (선택) bastion 진입: `roles/iap.tunnelResourceAccessor`, OS Login, IAP 방화벽(`35.235.240.0/20:22`)
 
@@ -41,6 +41,13 @@ sudo mv gcrun /usr/local/bin/
 curl -L -o gcrun https://github.com/zitrocy/gcrun/releases/latest/download/gcrun-linux-amd64 && chmod +x gcrun
 sudo mv gcrun /usr/local/bin/
 ```
+
+### Homebrew
+
+`brew install zitrocy/tap/gcrun` 은 **준비 중**입니다. 릴리즈마다
+`Formula/gcrun.rb`를 만들고, `zitrocy/homebrew-tap` 저장소가 있을 때만 올립니다.
+탭은 아직 없어서 이 명령은 오늘 동작하지 않습니다. 그때까지는 릴리즈 바이너리나
+`go install`을 쓰세요.
 
 소스에서 빌드:
 

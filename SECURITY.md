@@ -6,9 +6,9 @@ taken seriously.
 
 ## Reporting
 
-Please email the maintainer instead of opening a public issue:
-**open a private report via GitHub Security Advisories ("Report a vulnerability"
-on the repository's Security tab).**
+Report vulnerabilities only through GitHub private vulnerability reporting
+(Security Advisories). On this repository, open the Security tab and choose
+**Report a vulnerability**. Do not open a public issue for a security report.
 
 Include the version (`gcrun --version`), platform, reproduction steps and impact.
 You will get an acknowledgement, and a fix or a mitigation plan before any public

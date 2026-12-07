@@ -22,7 +22,7 @@ import (
 	"github.com/zitrocy/gcrun/internal/ui"
 )
 
-var version = "0.4.0"
+var version = "0.4.1"
 
 func main() {
 	if handled, code := cli.Dispatch(version, os.Args[1:], os.Stdout, os.Stderr); handled {

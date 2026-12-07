@@ -9,7 +9,7 @@ your existing `gcloud` login.
 
 [한국어 README](README.ko.md)
 
-Three things `gcon`-style tools get wrong, fixed:
+Three things tools like `gcon` get wrong, fixed:
 
 - **Esc never quits.** Esc always goes back one level; quitting is `q` or `Ctrl+C` at the top.
 - **`?` is a real help screen.** Every key on the current screen, grouped.
@@ -26,7 +26,7 @@ repository; see [Chrome side panel (Pro)](#chrome-side-panel-pro).
 
 ## Requirements
 
-- Go 1.26+ (only to build from source)
+- Go 1.26.11+ (only to build from source)
 - Google Cloud CLI (`gcloud`), logged in with a principal that can read Cloud Run
 - (optional) bastion access: `roles/iap.tunnelResourceAccessor`, OS Login, IAP firewall (`35.235.240.0/20:22`)
 
@@ -43,6 +43,14 @@ sudo mv gcrun /usr/local/bin/
 curl -L -o gcrun https://github.com/zitrocy/gcrun/releases/latest/download/gcrun-linux-amd64 && chmod +x gcrun
 sudo mv gcrun /usr/local/bin/
 ```
+
+### Homebrew
+
+`brew install zitrocy/tap/gcrun` is **coming soon**. Each release renders
+`Formula/gcrun.rb` for the [`zitrocy/homebrew-tap`](https://github.com/zitrocy/homebrew-tap)
+tap and publishes it when that repository exists. The tap is not created yet,
+so the install command does not work today. Use a release binary or `go install`
+until then.
 
 From source:
 

@@ -12,7 +12,7 @@ go build -o gcrun .
 go test ./...
 ```
 
-Go 1.26+ is enough. No service account, no test project: the test suite stubs
+Go 1.26.11+ is enough. No service account, no test project: the test suite stubs
 `gcloud` and never reaches Google.
 
 ## What a good change looks like

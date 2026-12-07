@@ -1,5 +1,11 @@
 `gcrun` {{TAG}} 릴리즈입니다. Google Cloud Run을 터미널에서 다루는 TUI로, 기존 `gcloud` 로그인을 그대로 사용합니다.
 
+## {{TAG}}
+
+- CI: `go build`, `go vet`, `go test -race`, golangci-lint, govulncheck.
+- `gcloud` 인자(트래픽·IAP SSH·프록시)는 셸에 붙지 않고 argv로 전달하고, 확인 대화상자의 명령은 셸 인용합니다.
+- Homebrew formula 템플릿(`Formula/gcrun.rb`)을 `zitrocy/homebrew-tap`에 올리려 합니다. 탭이 없으면 릴리즈는 그대로 성공하고, `brew install zitrocy/tap/gcrun`은 탭을 만든 뒤에 쓸 수 있습니다.
+
 ## v0.4.0 — TUI/CLI 코어 MIT 오픈소스
 
 - **소스 공개.** TUI와 CLI(`canary`·`watch`·`advisor`)를 MIT로 공개합니다.
