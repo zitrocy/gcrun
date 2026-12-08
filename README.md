@@ -46,11 +46,15 @@ sudo mv gcrun /usr/local/bin/
 
 ### Homebrew
 
-`brew install zitrocy/tap/gcrun` is **coming soon**. Each release renders
-`Formula/gcrun.rb` for the [`zitrocy/homebrew-tap`](https://github.com/zitrocy/homebrew-tap)
-tap and publishes it when that repository exists. The tap is not created yet,
-so the install command does not work today. Use a release binary or `go install`
-until then.
+```sh
+brew install zitrocy/tap/gcrun
+```
+
+macOS and Linux, Apple Silicon/arm64 and Intel/amd64 — the tap installs the
+native release binary, nothing is built locally. Each release publishes
+`Formula/gcrun.rb` to the [`zitrocy/homebrew-tap`](https://github.com/zitrocy/homebrew-tap)
+tap, so `brew update && brew upgrade gcrun` picks up new versions. Tapping first
+works too: `brew tap zitrocy/tap && brew install gcrun`.
 
 From source:
 

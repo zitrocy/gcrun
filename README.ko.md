@@ -44,10 +44,15 @@ sudo mv gcrun /usr/local/bin/
 
 ### Homebrew
 
-`brew install zitrocy/tap/gcrun` 은 **준비 중**입니다. 릴리즈마다
-`Formula/gcrun.rb`를 만들고, `zitrocy/homebrew-tap` 저장소가 있을 때만 올립니다.
-탭은 아직 없어서 이 명령은 오늘 동작하지 않습니다. 그때까지는 릴리즈 바이너리나
-`go install`을 쓰세요.
+```sh
+brew install zitrocy/tap/gcrun
+```
+
+macOS·Linux, Apple Silicon(arm64)·Intel(amd64) 모두 릴리즈 바이너리를 그대로
+설치합니다(로컬 빌드 없음). 릴리즈마다 `Formula/gcrun.rb`가
+[`zitrocy/homebrew-tap`](https://github.com/zitrocy/homebrew-tap) 탭에 올라가므로
+`brew update && brew upgrade gcrun`으로 갱신됩니다. 탭을 먼저 걸어도 됩니다:
+`brew tap zitrocy/tap && brew install gcrun`.
 
 소스에서 빌드:
 

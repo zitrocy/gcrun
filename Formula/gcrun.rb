@@ -1,8 +1,8 @@
-# Template for the zitrocy/homebrew-tap formula.
-# scripts/release.sh substitutes {{VERSION}} and the sha256 placeholders from
-# the release checksums, then copies the result to zitrocy/homebrew-tap when
-# that repository exists and this token can push. A missing tap is a warning,
-# not a failed release.
+# Formula for zitrocy/homebrew-tap.
+# scripts/release.sh substitutes the version and the sha256 values from the
+# release checksums, then copies the result to zitrocy/homebrew-tap when that
+# repository exists and this token can push. A missing tap is a warning, not a
+# failed release.
 class Gcrun < Formula
   desc "Terminal UI and CLI for Google Cloud Run"
   homepage "https://github.com/zitrocy/gcrun"
